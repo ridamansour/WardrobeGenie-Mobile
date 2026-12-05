@@ -1,0 +1,542 @@
+{
+  "_comment": "Demo data, edited by scripts/seed.mjs — never by the UI. The app loads this only when EXPO_PUBLIC_SEED_ON_FIRST_RUN=1 and the wardrobe is empty. wornDaysAgo holds offsets, not dates, so the statistics stay meaningful whenever it is seeded.",
+  "profile": {
+    "displayName": "Layan Ahmad"
+  },
+  "garments": [
+    {
+      "name": "Olive linen shirt",
+      "category": "tops",
+      "type": "shirtBlouse",
+      "primaryColor": "#6b7249",
+      "material": "linen",
+      "pattern": "solid",
+      "seasons": [
+        "spring",
+        "summer"
+      ],
+      "parts": [
+        "collar",
+        "pocket",
+        "sleeve"
+      ],
+      "tags": [
+        "Everyday"
+      ],
+      "formality": 50,
+      "warmth": 25,
+      "isFavourite": true,
+      "wornDaysAgo": [
+        2,
+        9,
+        16,
+        24
+      ]
+    },
+    {
+      "name": "White cotton tee",
+      "category": "tops",
+      "type": "tshirtSweatshirt",
+      "primaryColor": "#f3f1ec",
+      "material": "cotton",
+      "pattern": "solid",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "parts": [
+        "neckline",
+        "sleeve"
+      ],
+      "tags": [
+        "Layering"
+      ],
+      "formality": 0,
+      "warmth": 25,
+      "wornDaysAgo": [
+        1,
+        4,
+        8,
+        13,
+        20
+      ]
+    },
+    {
+      "name": "Charcoal wool sweater",
+      "category": "tops",
+      "type": "sweater",
+      "primaryColor": "#3b3f47",
+      "material": "wool",
+      "pattern": "solid",
+      "seasons": [
+        "autumn",
+        "winter"
+      ],
+      "parts": [
+        "neckline",
+        "sleeve"
+      ],
+      "tags": [
+        "Warm"
+      ],
+      "formality": 50,
+      "warmth": 100,
+      "wornDaysAgo": [
+        5,
+        18
+      ]
+    },
+    {
+      "name": "Indigo straight jeans",
+      "category": "bottoms",
+      "type": "pants",
+      "primaryColor": "#2f3f5c",
+      "material": "denim",
+      "pattern": "solid",
+      "seasons": [
+        "spring",
+        "autumn",
+        "winter"
+      ],
+      "parts": [
+        "pocket",
+        "zipper",
+        "rivet"
+      ],
+      "tags": [
+        "Everyday"
+      ],
+      "formality": 25,
+      "warmth": 50,
+      "isFavourite": true,
+      "wornDaysAgo": [
+        1,
+        3,
+        6,
+        11,
+        15,
+        22
+      ]
+    },
+    {
+      "name": "Stone chino shorts",
+      "category": "bottoms",
+      "type": "shorts",
+      "primaryColor": "#c9bda5",
+      "material": "cotton",
+      "pattern": "solid",
+      "seasons": [
+        "summer"
+      ],
+      "parts": [
+        "pocket",
+        "buckle"
+      ],
+      "tags": [],
+      "formality": 25,
+      "warmth": 0,
+      "wornDaysAgo": []
+    },
+    {
+      "name": "Navy wool coat",
+      "category": "outerwear",
+      "type": "coat",
+      "primaryColor": "#1f2a44",
+      "material": "wool",
+      "pattern": "solid",
+      "seasons": [
+        "autumn",
+        "winter"
+      ],
+      "parts": [
+        "lapel",
+        "collar",
+        "pocket",
+        "sleeve"
+      ],
+      "tags": [
+        "Smart"
+      ],
+      "notes": "Dry clean only.",
+      "formality": 100,
+      "warmth": 100,
+      "wornDaysAgo": [
+        7,
+        21
+      ]
+    },
+    {
+      "name": "Tan leather boots",
+      "category": "shoes",
+      "type": "shoe",
+      "primaryColor": "#8a5a36",
+      "material": "leather",
+      "pattern": "solid",
+      "seasons": [
+        "autumn",
+        "winter"
+      ],
+      "parts": [
+        "buckle"
+      ],
+      "tags": [],
+      "formality": 50,
+      "warmth": 75,
+      "wornDaysAgo": [
+        3,
+        10,
+        17
+      ]
+    },
+    {
+      "name": "Striped cotton scarf",
+      "category": "headNeck",
+      "type": "scarf",
+      "primaryColor": "#a33a2b",
+      "secondaryColor": "#f3f1ec",
+      "material": "cotton",
+      "pattern": "striped",
+      "seasons": [
+        "autumn",
+        "winter"
+      ],
+      "parts": [
+        "fringe"
+      ],
+      "tags": [],
+      "formality": 25,
+      "warmth": 75,
+      "wornDaysAgo": [
+        6
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "title": "University",
+      "subtitle": "Planned · 19°C",
+      "occasion": "university",
+      "styleIntent": "relaxed",
+      "daysFromNow": 1,
+      "outfitName": "Campus layers",
+      "isGroup": false
+    },
+    {
+      "title": "Cousin's engagement",
+      "subtitle": "Dressy · evening",
+      "occasion": "wedding",
+      "styleIntent": "elegant",
+      "daysFromNow": 5,
+      "outfitName": null,
+      "isGroup": false
+    },
+    {
+      "title": "Friday dinner",
+      "subtitle": "With Lina and Omar",
+      "occasion": "dateNight",
+      "styleIntent": "smart",
+      "daysFromNow": 7,
+      "outfitName": null,
+      "isGroup": true
+    }
+  ],
+  "styleTwins": [
+    {
+      "name": "Lina Haddad",
+      "matchPercent": 87
+    },
+    {
+      "name": "Omar Saleh",
+      "matchPercent": 64
+    }
+  ],
+  "shopItems": [
+    {
+      "name": "Sherpa denim jacket",
+      "type": "jacket",
+      "color": "#6f8fbf",
+      "store": "Nablus Denim Co.",
+      "storeKind": "online",
+      "city": "Nablus",
+      "price": 290,
+      "currency": "ILS",
+      "matchPercent": 95,
+      "newOutfits": 12,
+      "occasions": [
+        "university",
+        "casual"
+      ],
+      "isSponsored": false
+    },
+    {
+      "name": "Suede desert boots",
+      "type": "shoe",
+      "color": "#7a5230",
+      "store": "Urban Souq",
+      "storeKind": "market",
+      "city": "Ramallah",
+      "price": 260,
+      "currency": "ILS",
+      "matchPercent": 91,
+      "newOutfits": 20,
+      "occasions": [
+        "university",
+        "work",
+        "casual",
+        "dateNight"
+      ],
+      "isSponsored": true
+    },
+    {
+      "name": "Navy Breton top",
+      "type": "tshirtSweatshirt",
+      "color": "#22315a",
+      "store": "Bayt Linen",
+      "storeKind": "boutique",
+      "city": "Bethlehem",
+      "price": 120,
+      "currency": "ILS",
+      "matchPercent": 90,
+      "newOutfits": 8,
+      "occasions": [
+        "university",
+        "casual"
+      ],
+      "isSponsored": false
+    },
+    {
+      "name": "Grey merino crewneck",
+      "type": "sweater",
+      "color": "#8a8f98",
+      "store": "Old City Threads",
+      "storeKind": "market",
+      "city": "Jerusalem",
+      "price": 175,
+      "currency": "ILS",
+      "matchPercent": 87,
+      "newOutfits": 8,
+      "occasions": [
+        "university",
+        "work",
+        "casual"
+      ],
+      "isSponsored": false
+    },
+    {
+      "name": "Camel wool overcoat",
+      "type": "coat",
+      "color": "#c8a77a",
+      "store": "Zahra Boutique",
+      "storeKind": "boutique",
+      "city": "Ramallah",
+      "price": 380,
+      "currency": "ILS",
+      "matchPercent": 82,
+      "newOutfits": 4,
+      "occasions": [
+        "university",
+        "work",
+        "dateNight"
+      ],
+      "isSponsored": true
+    },
+    {
+      "name": "Olive overshirt",
+      "type": "shirtBlouse",
+      "color": "#556b2f",
+      "store": "Bayt Linen",
+      "storeKind": "boutique",
+      "city": "Bethlehem",
+      "price": 160,
+      "currency": "ILS",
+      "matchPercent": 77,
+      "newOutfits": 12,
+      "occasions": [
+        "university",
+        "work",
+        "casual"
+      ],
+      "isSponsored": false
+    }
+  ],
+  "boards": [
+    "Work",
+    "Dinners",
+    "Weekend",
+    "University"
+  ],
+  "outfits": [
+    {
+      "name": "Campus layers",
+      "board": "University",
+      "pieces": [
+        "White cotton tee",
+        "Indigo straight jeans",
+        "Tan leather boots"
+      ],
+      "wornCount": 6,
+      "lastWornDaysAgo": 7
+    },
+    {
+      "name": "Quiet charcoal",
+      "board": "Work",
+      "pieces": [
+        "Charcoal wool sweater",
+        "Indigo straight jeans",
+        "Tan leather boots"
+      ],
+      "wornCount": 4,
+      "lastWornDaysAgo": 10
+    },
+    {
+      "name": "Coat over tee",
+      "board": "Work",
+      "pieces": [
+        "White cotton tee",
+        "Indigo straight jeans",
+        "Navy wool coat",
+        "Tan leather boots"
+      ],
+      "wornCount": 3,
+      "lastWornDaysAgo": 15
+    },
+    {
+      "name": "Olive and indigo",
+      "board": "Weekend",
+      "pieces": [
+        "Olive linen shirt",
+        "Indigo straight jeans",
+        "Tan leather boots"
+      ],
+      "wornCount": 2,
+      "lastWornDaysAgo": 12
+    },
+    {
+      "name": "Warm layers",
+      "board": "Weekend",
+      "pieces": [
+        "Charcoal wool sweater",
+        "Indigo straight jeans",
+        "Navy wool coat",
+        "Striped cotton scarf",
+        "Tan leather boots"
+      ],
+      "wornCount": 1,
+      "lastWornDaysAgo": 34
+    },
+    {
+      "name": "Evening charcoal",
+      "board": "Dinners",
+      "pieces": [
+        "Charcoal wool sweater",
+        "Indigo straight jeans",
+        "Navy wool coat"
+      ],
+      "wornCount": 1,
+      "lastWornDaysAgo": 26
+    },
+    {
+      "name": "Summer stone",
+      "board": "Weekend",
+      "pieces": [
+        "White cotton tee",
+        "Stone chino shorts",
+        "Tan leather boots"
+      ],
+      "wornCount": 0,
+      "lastWornDaysAgo": null
+    },
+    {
+      "name": "Olive weekend",
+      "board": "Weekend",
+      "pieces": [
+        "Olive linen shirt",
+        "Stone chino shorts",
+        "Tan leather boots"
+      ],
+      "wornCount": 0,
+      "lastWornDaysAgo": null
+    },
+    {
+      "name": "Library quiet",
+      "board": "University",
+      "pieces": [
+        "Olive linen shirt",
+        "Indigo straight jeans",
+        "Striped cotton scarf"
+      ],
+      "wornCount": 0,
+      "lastWornDaysAgo": null
+    },
+    {
+      "name": "Dinner in navy",
+      "board": "Dinners",
+      "pieces": [
+        "Charcoal wool sweater",
+        "Stone chino shorts",
+        "Tan leather boots"
+      ],
+      "wornCount": 0,
+      "lastWornDaysAgo": null
+    }
+  ],
+  "outfitHistory": [
+    {
+      "outfit": "Campus layers",
+      "name": "Campus layers",
+      "context": "University",
+      "state": "worn",
+      "daysAgo": 7
+    },
+    {
+      "outfit": null,
+      "name": "Dark and simple",
+      "context": "Coffee with friends",
+      "state": "shown",
+      "daysAgo": 1
+    },
+    {
+      "outfit": "Olive and indigo",
+      "name": "Olive and indigo",
+      "context": "Coffee with friends",
+      "state": "saved",
+      "daysAgo": 2
+    },
+    {
+      "outfit": null,
+      "name": "Bright mix",
+      "context": "Weekend",
+      "state": "notForMe",
+      "daysAgo": 3
+    },
+    {
+      "outfit": "Quiet charcoal",
+      "name": "Quiet charcoal",
+      "context": "Work",
+      "state": "worn",
+      "daysAgo": 10
+    },
+    {
+      "outfit": null,
+      "name": "Full suit",
+      "context": "Family dinner",
+      "state": "notForMe",
+      "daysAgo": 13
+    },
+    {
+      "outfit": "Evening charcoal",
+      "name": "Evening charcoal",
+      "context": "Family dinner",
+      "state": "worn",
+      "daysAgo": 26
+    },
+    {
+      "outfit": null,
+      "name": "Campus basics",
+      "context": "University",
+      "state": "shown",
+      "daysAgo": 30
+    }
+  ]
+}

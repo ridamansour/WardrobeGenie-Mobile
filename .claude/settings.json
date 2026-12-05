@@ -1,5 +1,8 @@
 {
   "enabledPlugins": {
     "expo@claude-plugins-official": true
+  },
+  "env": {
+    "GATEGUARD_EXEMPT_GLOBS": "src/**,scripts/**,app.json,.env.example,README.md,ARCHITECTURE.md"
   }
 }

@@ -1,0 +1,41 @@
+rules_version = '2';
+
+// WardrobeGenie — Firestore security rules.
+//
+// Paste these into the Firebase console (Firestore Database → Rules), or
+// deploy them with the Firebase CLI. They are kept in the repository so the
+// access model is reviewable alongside the code that depends on it.
+//
+// The model is deliberately small, because almost nothing is in the cloud: a
+// user's clothes live in SQLite on their own phone and never come here. What
+// is here is the wishlist, and it belongs to exactly one person.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // A user's own document tree. Nobody can read or write anyone else's,
+    // including a signed-in user with a guessed uid.
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+      // Wishlist items. Shape is validated here as well as in the client,
+      // since a client is only ever a suggestion about what was sent.
+      match /wishlist/{itemId} {
+        allow read, delete: if request.auth != null && request.auth.uid == userId;
+
+        allow create, update: if request.auth != null
+          && request.auth.uid == userId
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 200
+          && request.resource.data.reason in ['fillsGap', 'replacement', 'justWanted']
+          && request.resource.data.priority in ['low', 'medium', 'high'];
+      }
+    }
+
+    // Anything not matched above is closed. Stated explicitly rather than
+    // left implicit, so adding a collection cannot accidentally open it.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
