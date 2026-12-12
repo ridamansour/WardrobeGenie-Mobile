@@ -27,6 +27,7 @@ import { ShopFiltersSheet } from '@/features/shop/ShopFiltersSheet';
 import { ShopItemRow } from '@/features/shop/ShopItemRow';
 import { WeatherNote } from '@/features/shop/WeatherNote';
 import { WishlistSection } from '@/features/shop/WishlistSection';
+import { useSessionStore } from '@/store/session-store';
 import { useStyleTwins } from '@/store/home-store';
 import {
   isUncapped,
@@ -38,7 +39,7 @@ import {
 } from '@/store/shop-store';
 import { formatPrice } from '@/features/shop/formatPrice';
 import { useToastStore } from '@/store/toast-store';
-import { useWishlistItems } from '@/store/wishlist-store';
+import { useWishlistItems, useWishlistStore } from '@/store/wishlist-store';
 import { useTheme } from '@/theme';
 import { MIN_TOUCH_TARGET, radius, spacing } from '@/theme/tokens';
 
@@ -65,6 +66,9 @@ export default function ShopScreen() {
 
   const twins = useStyleTwins();
   const wishlist = useWishlistItems();
+  const addToWishlist = useWishlistStore((state) => state.add);
+  const removeFromWishlist = useWishlistStore((state) => state.remove);
+  const userId = useSessionStore((state) => state.userId);
   const showToast = useToastStore((state) => state.show);
 
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -73,6 +77,48 @@ export default function ShopScreen() {
   useEffect(() => {
     if (status === 'idle') void load();
   }, [status, load]);
+
+  // A catalogue row and a wishlist entry have no shared id — the wishlist is
+  // a user's own list in Firestore, not a mirror of the shop — so they are
+  // matched on what the user actually sees: this piece, at this shop.
+  const savedKeys = new Set(wishlist.map((entry) => wishlistKey(entry.title, entry.shop)));
+
+  const toggleSave = async (item: (typeof items)[number]) => {
+    if (userId === null) {
+      // The wishlist belongs to an account; saying so beats a failed write.
+      showToast({
+        message: t('shop.signInToSave'),
+        actionLabel: t('account.signIn'),
+        onAction: () => router.push('/settings/account'),
+      });
+      return;
+    }
+
+    const existing = wishlist.find(
+      (entry) => wishlistKey(entry.title, entry.shop) === wishlistKey(item.name, item.store),
+    );
+
+    try {
+      if (existing) {
+        await removeFromWishlist(existing.id);
+        showToast({ message: t('shop.removedFromWishlist', { name: item.name }) });
+      } else {
+        await addToWishlist({
+          title: item.name,
+          shop: item.store,
+          price: item.price,
+          currency: item.currency,
+          // The catalogue already knows why this piece was shown: it is here
+          // because it makes outfits the user cannot make today.
+          reason: item.newOutfits > 0 ? 'fillsGap' : 'justWanted',
+          priority: 'medium',
+        });
+        showToast({ message: t('shop.savedToWishlist', { name: item.name }) });
+      }
+    } catch {
+      showToast({ message: t('shop.wishlistWriteFailed'), tone: 'error' });
+    }
+  };
 
   const currency = items[0]?.currency ?? FALLBACK_CURRENCY;
   const money = (amount: number) => formatPrice(amount, currency, i18n.language);
@@ -197,7 +243,13 @@ export default function ShopScreen() {
       {items.length > 0 ? (
         <View style={styles.list}>
           {items.map((item) => (
-            <ShopItemRow key={item.id} item={item} onPress={notConnected} />
+            <ShopItemRow
+              key={item.id}
+              item={item}
+              onPress={notConnected}
+              saved={savedKeys.has(wishlistKey(item.name, item.store))}
+              onToggleSave={() => void toggleSave(item)}
+            />
           ))}
         </View>
       ) : null}
@@ -289,3 +341,8 @@ const styles = StyleSheet.create({
   },
   emptyTitle: { textAlign: 'center' },
 });
+
+/** Matches a catalogue row to a wishlist entry: this piece, at this shop. */
+function wishlistKey(title: string, shop: string | null): string {
+  return `${title.trim().toLowerCase()}@${(shop ?? '').trim().toLowerCase()}`;
+}

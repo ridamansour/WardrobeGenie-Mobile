@@ -436,7 +436,13 @@
     "looksFromPeopleBody": "How style twins wear it, and where to get each piece",
     "ruleMatchFirst": "Only pieces that match you are shown. A store can't pay to show you something that doesn't.",
     "ruleLabelled": "Stores can pay to rank higher among matches. Those say Sponsored, at most 1 in 4.",
-    "ruleMixed": "Results mix several stores. On the free plan, an outfit can include one piece labelled sponsored, which you can swap for your own. Plus: none."
+    "ruleMixed": "Results mix several stores. On the free plan, an outfit can include one piece labelled sponsored, which you can swap for your own. Plus: none.",
+    "saveToWishlist": "Save {{name}} to your wishlist",
+    "removeFromWishlist": "Remove {{name}} from your wishlist",
+    "savedToWishlist": "“{{name}}” is on your wishlist.",
+    "removedFromWishlist": "“{{name}}” is off your wishlist.",
+    "signInToSave": "A wishlist needs an account.",
+    "wishlistWriteFailed": "That did not save. Check the connection and try again."
   },
   "profile": {
     "viewAsYou": "You",
