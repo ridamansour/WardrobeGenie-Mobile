@@ -594,5 +594,52 @@
     "bold": "Bold",
     "playful": "Playful",
     "smart": "Smart"
+  },
+  "outfitDetail": {
+    "title": "Outfit details",
+    "savedIn": "Saved · {{board}}",
+    "match": "match",
+    "matchIs": "{{percent}}% match",
+    "flatLayOf": "Flat lay of {{name}}: {{pieces}}.",
+    "inThisOutfit_one": "In this outfit · {{count}} piece",
+    "inThisOutfit_other": "In this outfit · {{count}} pieces",
+    "openPieceHint": "Opens this piece in your wardrobe.",
+    "inWashTitle_one": "{{count}} piece is in the wash",
+    "inWashTitle_other": "{{count}} pieces are in the wash",
+    "backOn": "{{name}} back on {{when}}",
+    "inWashUntil": "In the wash until {{when}}",
+    "neverWornPiece": "Never worn",
+    "notWornInWeeks_one": "Not worn in {{count}} week",
+    "notWornInWeeks_other": "Not worn in {{count}} weeks",
+    "wornTimesPiece_one": "Worn {{count}} time",
+    "wornTimesPiece_other": "Worn {{count}} times",
+    "whyItWorks": "Why it works",
+    "whyBasis": "Worked out from your wardrobe, not from a server. Each bar says what it counted.",
+    "metric": {
+      "yourStyle": "Your style",
+      "colours": "Colours together",
+      "wardrobeFit": "Pieces you wear",
+      "readyToWear": "Ready to wear"
+    },
+    "note": {
+      "yourStyle_one": "1 of {{total}} pieces is one you have starred or keep going back to.",
+      "yourStyle_other": "{{count}} of {{total}} pieces are ones you have starred or keep going back to.",
+      "colours_one": "One colour, so nothing can clash.",
+      "colours_other": "{{count}} colours, {{degrees}}° apart on the colour wheel. Under 60° reads as calm with one accent.",
+      "wardrobeFit_zero": "Every piece has been worn in the last two months.",
+      "wardrobeFit_one": "1 of {{total}} pieces has sat unworn for over two months.",
+      "wardrobeFit_other": "{{count}} of {{total}} pieces have sat unworn for over two months.",
+      "readyToWear_zero": "Nothing here is in the wash.",
+      "readyToWear_one": "1 of {{total}} pieces is in the wash right now.",
+      "readyToWear_other": "{{count}} of {{total}} pieces are in the wash right now."
+    },
+    "wornToday": "Worn today",
+    "alreadyWornToday": "You have already logged this today.",
+    "remove": "Remove from Saved",
+    "removedToast": "“{{name}}” was removed from Saved.",
+    "removedDetail": "It stays in History, and your clothes were not changed.",
+    "missingTitle": "That outfit is gone",
+    "missingBody": "It was removed from Saved. Anything it was made of is still in your wardrobe.",
+    "backToOutfits": "Back to Outfits"
   }
 }

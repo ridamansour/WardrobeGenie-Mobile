@@ -28,6 +28,7 @@ export {
 export { RangeSlider, type RangeSliderProps } from './RangeSlider';
 export { SCALE_STEPS, ScaleField, type ScaleFieldProps } from './ScaleField';
 export { Screen, type ScreenProps } from './Screen';
+export { ScoreRing, type ScoreRingProps } from './ScoreRing';
 export { SectionHeader, type SectionHeaderProps } from './SectionHeader';
 export { Sheet, type SheetProps } from './Sheet';
 export {

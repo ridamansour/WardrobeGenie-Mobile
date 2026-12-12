@@ -124,7 +124,10 @@ export default function GenieScreen() {
         plannedPieces={plannedPieces}
         weatherSummary={t('genie.weatherSunny', { temp: 24 })}
         onFind={notConnected}
-        onOpenPlannedOutfit={notConnected}
+        onOpenPlannedOutfit={() => {
+          const outfitId = plans.find((plan) => plan.id === planId)?.outfitId;
+          if (outfitId) router.push(`/outfit/${outfitId}`);
+        }}
         onSeeAllPlans={() => router.push('/outfits')}
         onStartFromPieces={() => router.push('/clothes')}
         onOpenOutfitRules={() => router.push('/settings')}

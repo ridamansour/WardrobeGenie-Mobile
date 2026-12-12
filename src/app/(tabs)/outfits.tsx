@@ -15,6 +15,7 @@
  * the boards, the list and the Genie tab's plans cannot drift apart.
  */
 
+import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -57,6 +58,7 @@ import { MIN_TOUCH_TARGET, radius, spacing } from '@/theme/tokens';
 
 export default function OutfitsScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const { colors } = useTheme();
 
   const outfits = useOutfits();
@@ -273,7 +275,7 @@ export default function OutfitsScreen() {
                 // than one; inside a board it would be on every row.
                 showBoard={query.boardId === undefined || searching}
                 wornToday={outfit.lastWornAt === today()}
-                onPress={notConnected}
+                onPress={() => router.push(`/outfit/${outfit.id}`)}
                 onOpenMenu={() => {
                   setMenuOutfit(outfit);
                   setMoving(false);

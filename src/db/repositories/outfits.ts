@@ -14,10 +14,12 @@ import type { GarmentTypeId } from '@/constants/taxonomy';
 import { nowInstant, today } from '@/lib/dates';
 import { createId } from '@/lib/id';
 import { getDatabase } from '../client';
-import { rowToBoard, rowToOutfitHistory } from '../mappers';
+import { rowToBoard, rowToGarment, rowToOutfitHistory } from '../mappers';
 import type {
   Board,
   BoardRow,
+  Garment,
+  GarmentRow,
   Outfit,
   OutfitHistoryEntry,
   OutfitHistoryRow,
@@ -170,6 +172,26 @@ export async function getOutfit(id: string): Promise<Outfit | null> {
  * Only for the seed script, which refers to outfits by name because a file a
  * person edits cannot contain generated ids.
  */
+/**
+ * The outfit's pieces as whole garments, in the order they were put together.
+ *
+ * `listOutfits` returns the four fields a thumbnail needs; the detail screen
+ * needs the rest — how often each piece has been worn, whether it is in the
+ * wash and when it comes back — so it reads the garment rows themselves. One
+ * query, not one per piece.
+ */
+export async function listOutfitGarments(outfitId: string): Promise<Garment[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<GarmentRow>(
+    `SELECT g.* FROM outfit_items oi
+       JOIN garments g ON g.id = oi.garment_id
+      WHERE oi.outfit_id = ?
+      ORDER BY oi.position ASC;`,
+    [outfitId],
+  );
+  return rows.map(rowToGarment);
+}
+
 export async function findOutfitIdByName(name: string): Promise<string | null> {
   const db = await getDatabase();
   const row = await db.getFirstAsync<{ id: string }>(
