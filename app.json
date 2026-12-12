@@ -60,6 +60,7 @@
         }
       ],
       "onnxruntime-react-native",
+      "./plugins/onnxruntime-gradle9",
       [
         "expo-camera",
         {
