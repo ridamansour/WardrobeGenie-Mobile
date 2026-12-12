@@ -81,7 +81,7 @@ export default function ClothesScreen() {
     (id: string) => router.push({ pathname: '/garment/[id]', params: { id } }),
     [router],
   );
-  const openAdd = useCallback(() => router.push('/garment/new'), [router]);
+  const openAdd = useCallback(() => router.push('/add'), [router]);
 
   const activeCategory = query.categories?.[0] ?? null;
   const search = query.search ?? '';

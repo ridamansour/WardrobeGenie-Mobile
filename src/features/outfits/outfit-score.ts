@@ -15,6 +15,7 @@
 
 import type { Garment } from '@/db/types';
 import { daysAgo } from '@/lib/dates';
+import { harmonyScore } from '@/services/detection/colour';
 
 /** A piece is "a favourite of yours" if starred, or worn at least this often. */
 const WELL_WORN = 5;
@@ -52,42 +53,6 @@ const WEIGHTS: Record<MetricId, number> = {
   readyToWear: 0.2,
 };
 
-/** `#rrggbb` → hue in degrees, or null when there is no colour to read. */
-function hueOf(hex: string | null): number | null {
-  if (hex === null || !/^#[0-9a-f]{6}$/i.test(hex)) return null;
-
-  const r = parseInt(hex.slice(1, 3), 16) / 255;
-  const g = parseInt(hex.slice(3, 5), 16) / 255;
-  const b = parseInt(hex.slice(5, 7), 16) / 255;
-
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const span = max - min;
-
-  // A grey has no hue to clash with, so it is left out of the spread.
-  if (span < 0.08) return null;
-
-  let hue: number;
-  if (max === r) hue = ((g - b) / span) % 6;
-  else if (max === g) hue = (b - r) / span + 2;
-  else hue = (r - g) / span + 4;
-
-  return (hue * 60 + 360) % 360;
-}
-
-/** The widest gap between two hues, going round the circle. */
-function hueSpread(hues: number[]): number {
-  if (hues.length < 2) return 0;
-
-  const sorted = [...hues].sort((a, b) => a - b);
-  // The pieces sit inside the *largest* empty arc's complement: find the
-  // biggest gap, and what is left is how far apart the colours really are.
-  let widestGap = 360 - sorted[sorted.length - 1] + sorted[0];
-  for (let i = 1; i < sorted.length; i += 1) {
-    widestGap = Math.max(widestGap, sorted[i] - sorted[i - 1]);
-  }
-  return 360 - widestGap;
-}
 
 export function scoreOutfit(pieces: Garment[]): OutfitScore {
   // An outfit with nothing in it is not a zero — it is a question with no
@@ -112,11 +77,19 @@ export function scoreOutfit(pieces: Garment[]): OutfitScore {
   );
   const yourStyle = Math.round((loved.length / total) * 100);
 
-  // Colours together: a tight hue spread reads as calm, a wide one as busy.
-  // 60° or less is the "one accent" look the guidelines ask for.
-  const hues = pieces.map((piece) => hueOf(piece.primaryColor)).filter((h): h is number => h !== null);
-  const spread = hueSpread(hues);
-  const colours = hues.length < 2 ? 100 : Math.max(0, Math.round(100 - Math.max(0, spread - 60) / 2.4));
+  // Colours together: the same harmony measure the WardrobeGenie API uses on
+  // a finished outfit, so a look scores the same here as it would there.
+  // Each piece counts once, weighted equally — the API weights by area, and
+  // a wardrobe row has no area to weight by.
+  const worn = pieces
+    .map((piece) => piece.primaryColor)
+    .filter((hex): hex is string => hex !== null && /^#[0-9a-f]{6}$/i.test(hex));
+  const colours =
+    worn.length < 2
+      ? 100
+      : Math.round(
+          harmonyScore(worn.map((hex) => ({ hex, share: 1 / worn.length }))) * 100,
+        );
 
   // Wardrobe fit: a look made of pieces nobody has worn in two months is a
   // look that is not really in use, whatever it scores elsewhere.
@@ -131,7 +104,7 @@ export function scoreOutfit(pieces: Garment[]): OutfitScore {
 
   const metrics: OutfitMetric[] = [
     { id: 'yourStyle', value: yourStyle, noteValues: { count: loved.length, total } },
-    { id: 'colours', value: colours, noteValues: { degrees: Math.round(spread), count: hues.length } },
+    { id: 'colours', value: colours, noteValues: { count: worn.length } },
     { id: 'wardrobeFit', value: wardrobeFit, noteValues: { count: neglected.length, total } },
     { id: 'readyToWear', value: readyToWear, noteValues: { count: inLaundry.length, total } },
   ];
