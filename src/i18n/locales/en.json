@@ -524,7 +524,8 @@
     "version": "Version {{version}}",
     "signOut": "Sign out",
     "signOutTitle": "Sign out?",
-    "signOutBody": "Your clothes and outfits stay on this phone. Sign in again to see them."
+    "signOutBody": "Your clothes and outfits stay on this phone. Sign in again to see them.",
+    "account": "Account"
   },
   "settingsGeneral": {
     "title": "General",
@@ -707,5 +708,42 @@
     "missingTitle": "That outfit is gone",
     "missingBody": "It was removed from Saved. Anything it was made of is still in your wardrobe.",
     "backToOutfits": "Back to Outfits"
+  },
+  "account": {
+    "notConnected": "Not connected",
+    "signedOut": "Signed out",
+    "signedInAs": "Signed in as",
+    "guest": "Guest",
+    "guestValue": "Guest · no email",
+    "emailAccount": "Email account",
+    "whyAnAccount": "An account syncs your wishlist across devices. Your clothes stay on this phone either way.",
+    "worksWithout": "WardrobeGenie works signed out. Your wardrobe lives on this phone.",
+    "keepYourWishlist": "You are signed in as a guest",
+    "guestExplain": "A guest wishlist lives on this device only. Creating an account keeps it if you change phones.",
+    "name": "Your name",
+    "namePlaceholder": "What Genie should call you",
+    "email": "Email",
+    "emailPlaceholder": "you@example.com",
+    "password": "Password",
+    "signIn": "Sign in",
+    "createAccount": "Create account",
+    "needAnAccount": "I need an account",
+    "haveAnAccount": "I already have an account",
+    "continueAsGuest": "Continue as a guest",
+    "fillTheFields": "Fill in every field",
+    "signOut": "Sign out",
+    "signedOutToastDetail": "Your wardrobe is untouched.",
+    "signedOut2": "Signed out.",
+    "wardrobeStays": "Your clothes stay on this phone.",
+    "notConfiguredTitle": "No Firebase project is connected",
+    "notConfiguredBody": "Accounts and the synced wishlist need a Firebase project. Copy .env.example to .env.local and fill it in.",
+    "missingKeys": "Missing: {{keys}}",
+    "errInvalidEmail": "That does not look like an email address.",
+    "errEmailInUse": "There is already an account with that email.",
+    "errWeakPassword": "Passwords need at least six characters.",
+    "errNetwork": "Could not reach Firebase. Check the connection and try again.",
+    "errTooMany": "Too many attempts. Wait a minute and try again.",
+    "errWrongDetails": "That email and password do not match.",
+    "errUnknown": "That did not work. Try again."
   }
 }

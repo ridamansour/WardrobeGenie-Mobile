@@ -617,7 +617,8 @@
     "version": "الإصدار {{version}}",
     "signOut": "تسجيل الخروج",
     "signOutTitle": "تسجيل الخروج؟",
-    "signOutBody": "تبقى ملابسك وإطلالاتك على هذا الهاتف. سجّل الدخول مرة أخرى لرؤيتها."
+    "signOutBody": "تبقى ملابسك وإطلالاتك على هذا الهاتف. سجّل الدخول مرة أخرى لرؤيتها.",
+    "account": "الحساب"
   },
   "settingsGeneral": {
     "title": "عام",
@@ -829,5 +830,42 @@
     "missingTitle": "هذه الإطلالة لم تعد موجودة",
     "missingBody": "أُزيلت من المحفوظات. وكل ما كانت تتكوّن منه ما زال في خزانتك.",
     "backToOutfits": "العودة إلى الإطلالات"
+  },
+  "account": {
+    "notConnected": "غير متصل",
+    "signedOut": "تم تسجيل الخروج",
+    "signedInAs": "مسجّلة الدخول باسم",
+    "guest": "ضيفة",
+    "guestValue": "ضيفة · بلا بريد",
+    "emailAccount": "حساب بالبريد",
+    "whyAnAccount": "الحساب يزامن قائمة رغباتك بين الأجهزة. وملابسك تبقى على هذا الهاتف في الحالتين.",
+    "worksWithout": "يعمل WardrobeGenie دون تسجيل دخول. خزانتك تعيش على هذا الهاتف.",
+    "keepYourWishlist": "أنتِ مسجّلة الدخول كضيفة",
+    "guestExplain": "قائمة رغبات الضيف تبقى على هذا الجهاز وحده. إنشاء حساب يحفظها إن غيّرتِ هاتفك.",
+    "name": "اسمك",
+    "namePlaceholder": "بماذا يناديكِ Genie",
+    "email": "البريد الإلكتروني",
+    "emailPlaceholder": "you@example.com",
+    "password": "كلمة المرور",
+    "signIn": "تسجيل الدخول",
+    "createAccount": "إنشاء حساب",
+    "needAnAccount": "أحتاج إلى حساب",
+    "haveAnAccount": "لديّ حساب بالفعل",
+    "continueAsGuest": "المتابعة كضيفة",
+    "fillTheFields": "املئي كل الحقول",
+    "signOut": "تسجيل الخروج",
+    "signedOutToastDetail": "لم تتغيّر خزانتك.",
+    "signedOut2": "تم تسجيل الخروج.",
+    "wardrobeStays": "تبقى ملابسك على هذا الهاتف.",
+    "notConfiguredTitle": "لا يوجد مشروع Firebase متصل",
+    "notConfiguredBody": "الحسابات وقائمة الرغبات المتزامنة تحتاج مشروع Firebase. انسخي .env.example إلى .env.local واملئيه.",
+    "missingKeys": "الناقص: {{keys}}",
+    "errInvalidEmail": "لا يبدو هذا عنوان بريد صحيحًا.",
+    "errEmailInUse": "يوجد حساب بهذا البريد بالفعل.",
+    "errWeakPassword": "كلمة المرور تحتاج ستة أحرف على الأقل.",
+    "errNetwork": "تعذّر الوصول إلى Firebase. تحقّقي من الاتصال وحاولي مجددًا.",
+    "errTooMany": "محاولات كثيرة. انتظري دقيقة وحاولي مجددًا.",
+    "errWrongDetails": "البريد وكلمة المرور غير متطابقين.",
+    "errUnknown": "لم ينجح ذلك. حاولي مجددًا."
   }
 }

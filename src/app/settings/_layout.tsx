@@ -27,6 +27,7 @@ export default function SettingsLayout() {
     >
       <Stack.Screen name="index" options={{ title: t('settings.title') }} />
       <Stack.Screen name="general" options={{ title: t('settingsGeneral.title') }} />
+      <Stack.Screen name="account" options={{ title: t('settings.account') }} />
     </Stack>
   );
 }
