@@ -24,7 +24,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { withDangerousMod } = require('expo/config-plugins');
+const { withDangerousMod, withMainApplication } = require('expo/config-plugins');
 
 /** The exact line the package ships, as of onnxruntime-react-native 1.24.3. */
 const BROKEN = 'if (VersionNumber.parse(REACT_NATIVE_VERSION) < VersionNumber.parse("0.71")) {';
@@ -42,7 +42,50 @@ const FIXED = `def ortRnParts = REACT_NATIVE_VERSION.tokenize('.-')
   def ortRnMinor = ortRnParts.size() > 1 && ortRnParts[1].isInteger() ? ortRnParts[1].toInteger() : 99
   if (ortRnMajor < 0 || (ortRnMajor == 0 && ortRnMinor < 71)) {`;
 
-module.exports = function withOnnxruntimeGradle9(config) {
+/**
+ * The line MainApplication ships with, which marks where manual packages go.
+ */
+const PACKAGES_ANCHOR = '          // add(MyReactNativePackage())';
+
+const REGISTRATION = '          add(ai.onnxruntime.reactnative.OnnxruntimePackage())';
+
+/**
+ * Registers OnnxruntimePackage by hand.
+ *
+ * The package carries a `unimodule.json`, so Expo's autolinking classifies it
+ * as one of its own modules and its config plugin adds the Gradle dependency
+ * — the native code compiles and libonnxruntime.so ships in the APK. But what
+ * it actually exports is a plain React Native `ReactPackage`, which Expo's
+ * module system does not register, and `PackageList` never hears about it
+ * either. The result is the worst kind of failure: a 435 MB APK containing a
+ * 36 MB inference engine that JavaScript cannot see, with
+ * `NativeModules.Onnxruntime` null and nothing in the logs.
+ *
+ * Adding it to the list MainApplication already keeps for exactly this case
+ * — "packages that cannot be autolinked yet" — is the documented fix.
+ */
+function withOnnxruntimePackage(config) {
+  return withMainApplication(config, (modConfig) => {
+    const source = modConfig.modResults.contents;
+
+    if (source.includes('OnnxruntimePackage')) return modConfig;
+
+    if (!source.includes(PACKAGES_ANCHOR)) {
+      throw new Error(
+        '[onnxruntime-gradle9] could not find the manual-packages line in MainApplication. ' +
+          'Register ai.onnxruntime.reactnative.OnnxruntimePackage by hand.',
+      );
+    }
+
+    modConfig.modResults.contents = source.replace(
+      PACKAGES_ANCHOR,
+      `${PACKAGES_ANCHOR}\n${REGISTRATION}`,
+    );
+    return modConfig;
+  });
+}
+
+function withOnnxruntimeGradle9(config) {
   return withDangerousMod(config, [
     'android',
     (modConfig) => {
@@ -80,4 +123,8 @@ module.exports = function withOnnxruntimeGradle9(config) {
       return modConfig;
     },
   ]);
+}
+
+module.exports = function withOnnxruntime(config) {
+  return withOnnxruntimePackage(withOnnxruntimeGradle9(config));
 };
