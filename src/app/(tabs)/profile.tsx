@@ -17,11 +17,12 @@
  */
 
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Avatar, Button, Icon, Screen, Text } from '@/components/ui';
+import { FavouriteLooksCard } from '@/features/profile/FavouriteLooksCard';
 import { LocationCard } from '@/features/profile/LocationCard';
 import { OnlyYouCard } from '@/features/profile/OnlyYouCard';
 import { PeopleCard } from '@/features/profile/PeopleCard';
@@ -29,6 +30,7 @@ import { StyleCard } from '@/features/profile/StyleCard';
 import { useDisplayName } from '@/features/profile/useDisplayName';
 import { useStyleMix } from '@/features/profile/useStyleMix';
 import { useStyleTwins } from '@/store/home-store';
+import { useOutfits, useOutfitsStatus, useOutfitsStore } from '@/store/outfits-store';
 import {
   usePreferencesStore,
   type ProfileSection,
@@ -71,6 +73,14 @@ export default function ProfileScreen() {
   const stats = useWardrobeStats();
   const wardrobe = useWholeWardrobe();
   const twins = useStyleTwins();
+  // The saved outfits, for the looks card and the count. This is the Outfits
+  // tab's list, so a board left open there narrows it here too.
+  const savedOutfits = useOutfits();
+  const outfitsStatus = useOutfitsStatus();
+  const loadOutfits = useOutfitsStore((state) => state.load);
+  useEffect(() => {
+    if (outfitsStatus === 'idle') void loadOutfits();
+  }, [outfitsStatus, loadOutfits]);
   const displayName = useDisplayName();
   const visibility = usePreferencesStore((state) => state.profileVisibility);
   const showToast = useToastStore((state) => state.show);
@@ -179,13 +189,22 @@ export default function ProfileScreen() {
 
       {shows('style') ? <StyleCard mix={mix} isOwner={isOwner} /> : null}
 
+      {shows('looks') ? (
+        <FavouriteLooksCard
+          outfits={savedOutfits}
+          isOwner={isOwner}
+          onOpen={(outfit) => router.push(`/outfit/${outfit.id}`)}
+          onChoose={() => router.push('/outfits')}
+        />
+      ) : null}
+
       {shows('people') ? (
         <PeopleCard
           twins={twins}
           isOwner={isOwner}
           onOpenTwin={(twin) => router.push(`/twins/${twin.id}`)}
           onFindTwins={() => router.push('/twins')}
-          onPlanALook={notConnected}
+          onPlanALook={() => router.push('/plan')}
         />
       ) : null}
 
@@ -202,7 +221,7 @@ export default function ProfileScreen() {
               {
                 id: 'outfits',
                 label: t('profile.statSavedOutfits'),
-                value: 0,
+                value: savedOutfits.length,
                 onPress: () => router.push('/outfits'),
               },
               {

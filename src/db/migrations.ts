@@ -232,6 +232,37 @@ export const MIGRATIONS: Migration[] = [
       `CREATE INDEX IF NOT EXISTS idx_style_twins_relation ON style_twins (relation);`,
     ],
   },
+  {
+    version: 6,
+    name: 'shared boards and what twins share',
+    statements: [
+      // What a twin has chosen to share with the user, as the service would
+      // send it: their boards, how they wear pieces like the user's, and
+      // their take on the user's outfits. JSON, read whole, never queried.
+      `ALTER TABLE style_twins ADD COLUMN boards TEXT NOT NULL DEFAULT '[]';`,
+      `ALTER TABLE style_twins ADD COLUMN looks TEXT NOT NULL DEFAULT '[]';`,
+      `ALTER TABLE style_twins ADD COLUMN take TEXT;`,
+      // Sharing one of the user's boards: with which twins, and whether they
+      // may only look or also add ideas.
+      `ALTER TABLE boards ADD COLUMN shared_with TEXT NOT NULL DEFAULT '[]';`,
+      `ALTER TABLE boards ADD COLUMN share_access TEXT NOT NULL DEFAULT 'view';`,
+      // A board saved from a twin. Its outfits are made of the twin's
+      // clothes, which the user does not own, so they cannot be rows in
+      // `outfits`; the board keeps a snapshot of what the twin shared.
+      `ALTER TABLE boards ADD COLUMN from_twin_id TEXT REFERENCES style_twins (id) ON DELETE CASCADE;`,
+      `ALTER TABLE boards ADD COLUMN from_snapshot TEXT;`,
+    ],
+  },
+  {
+    version: 7,
+    name: 'garment fit',
+    statements: [
+      // How a piece is cut: slim, regular or oversized. Null when unknown —
+      // the detector cannot tell, and a piece added before this existed
+      // should not claim to be "regular".
+      `ALTER TABLE garments ADD COLUMN fit TEXT;`,
+    ],
+  },
 ];
 
 /** The version the code expects. Derived, so it can never drift. */

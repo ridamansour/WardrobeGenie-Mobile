@@ -59,7 +59,15 @@ import {
   fillStyleTwinProfile,
 } from '@/db/repositories/plans';
 import { countShopItems, createShopItem } from '@/db/repositories/shop';
-import type { GarmentDraft, OutfitState, StoreKind, TwinRelation } from '@/db/types';
+import type {
+  GarmentDraft,
+  OutfitState,
+  StoreKind,
+  TwinBoard,
+  TwinLook,
+  TwinRelation,
+  TwinTake,
+} from '@/db/types';
 import { OUTFIT_STATES, STORE_KINDS, TWIN_RELATIONS } from '@/db/types';
 import { dayOffset } from '@/lib/dates';
 import seed from '@/data/seed.json';
@@ -383,6 +391,9 @@ type SeedTwin = {
   traits?: unknown;
   difference?: unknown;
   sharedOutfits?: unknown;
+  boards?: unknown;
+  looks?: unknown;
+  take?: unknown;
 };
 
 const num = (value: unknown): number | null =>
@@ -423,6 +434,12 @@ async function seedStyleTwins(): Promise<void> {
         : [],
       difference: str(entry.difference),
       sharedOutfits: num(entry.sharedOutfits) ?? 0,
+      // Shapes checked loosely: the file is hand-edited, and a malformed
+      // board should cost the profile that section, not the whole twin.
+      boards: Array.isArray(entry.boards) ? (entry.boards as TwinBoard[]) : [],
+      looks: Array.isArray(entry.looks) ? (entry.looks as TwinLook[]) : [],
+      take:
+        typeof entry.take === 'object' && entry.take !== null ? (entry.take as TwinTake) : null,
     };
 
     if (!(await fillStyleTwinProfile(draft))) await createStyleTwin(draft);

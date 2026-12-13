@@ -17,10 +17,15 @@ export const ICON_PATHS = {
     'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z',
     'M19 15l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z',
   ],
-  outfits: ['M4 7h16v13H4z', 'M8 7V5a4 4 0 0 1 8 0v2', 'M4 11h16'],
-  clothes: ['M9 4 4 7l1.6 3.2L8 9v11h8V9l2.4 1.2L20 7l-5-3-3 2.2z'],
+  // Layers for outfits and a hanger for clothes, as the prototype's tab bar
+  // draws them — a bag here would read as a second Shop.
+  outfits: ['M12 3 3 8l9 5 9-5z', 'M3 13l9 5 9-5'],
+  clothes: [
+    'M10 6a2 2 0 1 1 3 1.7c-.7.4-1 1-1 1.8V10',
+    'M12 10 3.4 16.4c-.8.6-.4 1.6.5 1.6h16.2c.9 0 1.3-1 .5-1.6z',
+  ],
   shop: ['M5 8h14l-1.2 12H6.2z', 'M9 8V6a3 3 0 0 1 6 0v2'],
-  profile: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 20c0-3.3 3.6-5 8-5s8 1.7 8 5'],
+  profile: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21a8 8 0 0 1 16 0'],
   plus: ['M12 5v14', 'M5 12h14'],
   search: ['M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', 'M21 21l-4.3-4.3'],
   filter: ['M4 6h16', 'M7 12h10', 'M10 18h4'],

@@ -166,7 +166,7 @@ export default function GenieScreen() {
         twins={twins}
         onOpenTwin={(twin) => router.push(`/twins/${twin.id}`)}
         onSeeAll={() => router.push('/twins')}
-        onPlanTogether={notConnected}
+        onPlanTogether={() => router.push('/plan')}
       />
 
       <WornThisWeekRow pieces={wornThisWeek} />

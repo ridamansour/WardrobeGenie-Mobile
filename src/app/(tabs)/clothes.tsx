@@ -15,12 +15,13 @@
  */
 
 import { useRouter } from 'expo-router';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button, EmptyState, Icon, Screen, Text } from '@/components/ui';
 import { CATEGORIES, tKey, type CategoryId } from '@/constants/taxonomy';
+import { FilterSheet } from '@/features/clothes/FilterSheet';
 import { GarmentListRow } from '@/features/clothes/GarmentListRow';
 import { GarmentTile } from '@/features/clothes/GarmentTile';
 import { StaleNudge } from '@/features/clothes/StaleNudge';
@@ -82,6 +83,11 @@ export default function ClothesScreen() {
     [router],
   );
   const openAdd = useCallback(() => router.push('/add'), [router]);
+  const startSelecting = useCallback(
+    (id: string) => router.push({ pathname: '/select', params: { first: id } }),
+    [router],
+  );
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const activeCategory = query.categories?.[0] ?? null;
   const search = query.search ?? '';
@@ -91,7 +97,10 @@ export default function ClothesScreen() {
     activeCategory !== null ||
     query.favouritesOnly === true ||
     query.inLaundryOnly === true ||
-    query.notWornInDays !== undefined;
+    query.notWornInDays !== undefined ||
+    (query.categories?.length ?? 0) > 1 ||
+    (query.colours?.length ?? 0) > 0 ||
+    (query.seasons?.length ?? 0) > 0;
 
   /**
    * Shelves only make sense across the whole wardrobe. As soon as anything is
@@ -205,12 +214,12 @@ export default function ClothesScreen() {
       <WardrobeToolbar
         search={search}
         onSearch={(text) => void setQuery({ search: text.length > 0 ? text : undefined })}
-        onOpenFilters={openAdd}
+        onOpenFilters={() => setFiltersOpen(true)}
         categories={categoryChips}
         quickFilters={quickChips}
         sortLabel={sortLabel}
         onNextSort={() => void setQuery({ sort: SORTS[(sortIndex + 1) % SORTS.length]!.id })}
-        onSelectSeveral={() => void 0}
+        onSelectSeveral={() => router.push('/select')}
         view={effectiveView}
         onChangeView={setView}
         inset={INSET}
@@ -261,7 +270,12 @@ export default function ClothesScreen() {
         <View style={styles.grid}>
           {garments.map((garment) => (
             <View key={garment.id} style={styles.gridCell}>
-              <GarmentTile garment={garment} onPress={openGarment} pictureHeight={92} />
+              <GarmentTile
+                garment={garment}
+                onPress={openGarment}
+                onLongPress={startSelecting}
+                pictureHeight={92}
+              />
             </View>
           ))}
         </View>
@@ -279,6 +293,25 @@ export default function ClothesScreen() {
           ))}
         </View>
       )}
+
+      <FilterSheet
+        key={filtersOpen ? 'filters-open' : 'filters-closed'}
+        visible={filtersOpen}
+        wardrobe={all}
+        initial={{
+          categories: query.categories ?? [],
+          colours: query.colours ?? [],
+          seasons: query.seasons ?? [],
+        }}
+        onClose={() => setFiltersOpen(false)}
+        onApply={(filters) =>
+          void setQuery({
+            categories: filters.categories.length ? filters.categories : undefined,
+            colours: filters.colours.length ? filters.colours : undefined,
+            seasons: filters.seasons.length ? filters.seasons : undefined,
+          })
+        }
+      />
     </Screen>
   );
 }

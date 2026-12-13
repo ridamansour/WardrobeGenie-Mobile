@@ -19,7 +19,7 @@ import type { OutfitPiece, Plan } from '@/db/types';
 import { OutfitThumbs } from '@/components/ui';
 import { PlanChip } from './PlanChip';
 import { useTheme } from '@/theme';
-import { hitSlopFor, MIN_TOUCH_TARGET, nestedRadius, radius, spacing } from '@/theme/tokens';
+import { hitSlopFor, MIN_TOUCH_TARGET, radius, spacing } from '@/theme/tokens';
 
 /** The card's own padding, needed for the nested-corners rule. */
 const CARD_PADDING = spacing.lg;
@@ -108,7 +108,9 @@ export function ComingUpCard({
     ? t('genie.findOtherIdeasFor', { when })
     : t('genie.findOutfitsFor', { when });
 
-  const innerRadius = nestedRadius(radius.lg, CARD_PADDING);
+  // The prototype rounds the ask box and the planned row at 12dp. The nested
+  // rule would give 20 − 16 = 4dp here, which read as square corners.
+  const innerRadius = radius.sm;
 
   return (
     <Card size="lg" padding={CARD_PADDING} style={styles.card}>

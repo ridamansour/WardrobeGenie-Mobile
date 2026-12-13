@@ -29,6 +29,10 @@ export type BoardTileProps = {
   preview: readonly ThumbPiece[];
   selected: boolean;
   onPress: () => void;
+  /** Opens the board's menu; the prototype's press-and-hold. */
+  onLongPress?: () => void;
+  /** "Shared · 2", shown under the count when the board is shared. */
+  sharedLabel?: string;
 };
 
 export function BoardTile({
@@ -37,6 +41,8 @@ export function BoardTile({
   preview,
   selected,
   onPress,
+  onLongPress,
+  sharedLabel,
 }: BoardTileProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -50,6 +56,7 @@ export function BoardTile({
       accessibilityLabel={`${name}, ${countLabel}`}
       accessibilityHint={selected ? undefined : t('outfits.showBoardHint')}
       onPress={onPress}
+      onLongPress={onLongPress}
       style={[
         styles.root,
         {
@@ -92,12 +99,18 @@ export function BoardTile({
         <Text variant="caption" tone="muted" numberOfLines={1}>
           {countLabel}
         </Text>
+        {sharedLabel ? (
+          <Text variant="caption" tone="accent" numberOfLines={1} style={styles.shared}>
+            {sharedLabel}
+          </Text>
+        ) : null}
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  shared: { fontSize: 11, fontWeight: '700' },
   root: {
     flexDirection: 'row',
     alignItems: 'center',

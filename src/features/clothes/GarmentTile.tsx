@@ -33,6 +33,8 @@ const STALE_AFTER_DAYS = 30;
 export type GarmentTileProps = {
   garment: Garment;
   onPress: (id: string) => void;
+  /** Press and hold: starts selecting, with this piece ticked. */
+  onLongPress?: (id: string) => void;
   /** Fixed width for a shelf; omit to fill a grid column. */
   width?: number;
   /** Height of the picture area. 96 on a shelf, 92 in the grid. */
@@ -77,6 +79,7 @@ export function wearSummary(
 function GarmentTileComponent({
   garment,
   onPress,
+  onLongPress,
   width,
   pictureHeight = 96,
 }: GarmentTileProps) {
@@ -91,6 +94,7 @@ function GarmentTileComponent({
       accessibilityLabel={garment.name}
       accessibilityHint={summary.text}
       onPress={() => onPress(garment.id)}
+      onLongPress={onLongPress ? () => onLongPress(garment.id) : undefined}
       style={({ pressed }) => [
         styles.tile,
         width === undefined ? styles.flexible : { width },

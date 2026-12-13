@@ -14,7 +14,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
-import { radius, spacing, TAB_BAR_HEIGHT } from '@/theme/tokens';
+import { spacing, TAB_BAR_HEIGHT } from '@/theme/tokens';
 
 /** Route name → icon. Keys must match the files in `src/app/(tabs)`. */
 const TAB_ICONS: Record<string, IconName> = {
@@ -116,7 +116,9 @@ const styles = StyleSheet.create({
   iconPill: {
     width: 52,
     height: 30,
-    borderRadius: radius.pill,
+    // Exactly half the height rather than `radius.pill`: Android drew the
+    // 999 radius as a square on the tab that is focused at launch.
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },

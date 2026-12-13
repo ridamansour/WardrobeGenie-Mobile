@@ -100,6 +100,9 @@ export type MaterialId = (typeof MATERIALS)[number];
 export const PATTERNS = ['solid', 'striped', 'checkered', 'floral', 'printed'] as const;
 export type PatternId = (typeof PATTERNS)[number];
 
+export const GARMENT_FITS = ['slim', 'regular', 'oversized'] as const;
+export type GarmentFitId = (typeof GARMENT_FITS)[number];
+
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
 export type SeasonId = (typeof SEASONS)[number];
 

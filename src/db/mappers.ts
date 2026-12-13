@@ -8,6 +8,7 @@
 
 import type {
   CategoryId,
+  GarmentFitId,
   GarmentPartId,
   GarmentTypeId,
   MaterialId,
@@ -30,11 +31,15 @@ import type {
   StoreKind,
   StyleTwin,
   StyleTwinRow,
+  TwinBoard,
+  TwinLook,
   TwinRelation,
+  TwinTake,
   WearEntry,
   WearEntryRow,
 } from './types';
 import { TWIN_RELATIONS } from './types';
+import { GARMENT_FITS } from '@/constants/taxonomy';
 
 /**
  * Reads a JSON array column.
@@ -49,6 +54,16 @@ function parseList<T extends string>(raw: string | null): T[] {
     return Array.isArray(parsed) ? (parsed.filter((v) => typeof v === 'string') as T[]) : [];
   } catch {
     return [];
+  }
+}
+
+/** Reads a JSON column that holds an object or array, falling back on error. */
+function parseJson<T>(raw: string | null, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
   }
 }
 
@@ -75,6 +90,7 @@ export function rowToGarment(row: GarmentRow): Garment {
     secondaryColor: row.secondary_color,
     material: row.material as MaterialId | null,
     pattern: row.pattern as PatternId | null,
+    fit: GARMENT_FITS.includes(row.fit as GarmentFitId) ? (row.fit as GarmentFitId) : null,
     seasons: parseList<SeasonId>(row.seasons),
     parts: parseList<GarmentPartId>(row.parts),
     tags: parseList(row.tags),
@@ -103,6 +119,7 @@ export function garmentToColumns(garment: Garment): Record<string, string | numb
     secondary_color: garment.secondaryColor,
     material: garment.material,
     pattern: garment.pattern,
+    fit: garment.fit,
     seasons: serializeList(garment.seasons),
     parts: serializeList(garment.parts),
     tags: serializeList(garment.tags),
@@ -164,6 +181,9 @@ export function rowToStyleTwin(row: StyleTwinRow): StyleTwin {
     traits: parseList<string>(row.traits),
     difference: row.difference,
     sharedOutfits: row.shared_outfits ?? 0,
+    boards: parseJson<TwinBoard[]>(row.boards, []),
+    looks: parseJson<TwinLook[]>(row.looks, []),
+    take: parseJson<TwinTake | null>(row.take, null),
     createdAt: row.created_at,
   };
 }
@@ -194,6 +214,10 @@ export function rowToBoard(row: BoardRow): Board {
     id: row.id,
     name: row.name,
     outfitCount: row.outfit_count,
+    sharedWith: parseList<string>(row.shared_with),
+    shareAccess: row.share_access === 'add' ? 'add' : 'view',
+    fromTwinId: row.from_twin_id,
+    fromSnapshot: parseJson<TwinBoard | null>(row.from_snapshot, null),
     createdAt: row.created_at,
   };
 }

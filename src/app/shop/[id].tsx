@@ -150,16 +150,31 @@ export default function ShopItemScreen() {
 
   return (
     <View style={styles.fill}>
-      <Stack.Screen options={{ title: item.name }} />
+      {/* The picture runs to the top edge, as in the prototype, so the header
+          gives way to a floating back button. */}
+      <Stack.Screen options={{ headerShown: false }} />
 
       <Screen scroll underHeader footerHeight={BAR_HEIGHT} contentStyle={styles.content}>
         <View
-          style={[styles.hero, { backgroundColor: colors.surfaceSunken, borderRadius: radius.md }]}
+          style={[
+            styles.hero,
+            { backgroundColor: colors.surfaceSunken, paddingTop: insets.top, height: 250 + insets.top },
+          ]}
           accessible
           accessibilityRole="image"
           accessibilityLabel={item.name}
         >
           <GarmentGlyph shape={glyphForType(item.type)} size={150} color={item.color ?? undefined} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('common.back')}
+            onPress={() => router.back()}
+            style={[styles.backButton, { top: insets.top + spacing.sm }]}
+          >
+            <View style={styles.flipped}>
+              <Icon name="chevronEnd" size={22} color="#1f2430" />
+            </View>
+          </Pressable>
           <View style={styles.heroTags}>
             <View style={[styles.tag, { backgroundColor: colors.accentWash }]}>
               <Text variant="caption" style={[styles.tagText, { color: colors.accentDeep }]}>
@@ -311,11 +326,27 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { gap: spacing.lg },
 
-  hero: { height: 240, alignItems: 'center', justifyContent: 'center' },
+  hero: {
+    marginTop: -spacing.sm,
+    marginHorizontal: -spacing.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backButton: {
+    position: 'absolute',
+    left: spacing.md,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  flipped: { transform: [{ scaleX: -1 }] },
   heroTags: {
     position: 'absolute',
-    top: spacing.sm2,
-    insetInlineStart: spacing.sm2,
+    bottom: spacing.sm2,
+    insetInlineStart: spacing.md2,
     flexDirection: 'row',
     gap: spacing.xs2,
   },

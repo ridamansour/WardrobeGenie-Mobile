@@ -252,6 +252,19 @@ in Shop. Notifications, sizes, rules and ad personalisation are stored for the
 service and say so. Plan has no payment provider and never asks for a card.
 `SEARCHES_USED_TODAY` in `features/plan/limits.ts` is still a stand-in.
 
+**Second QA round** (same day, typechecked and linted, not yet checked on the
+device):
+- Style twins and Twin profile rebuilt to the prototype. Migration 6 gave
+  twins their shared boards, looks and comments, and boards their sharing.
+- Outfits: Add event, share board (from the menu or by press-and-hold), and
+  boards saved from friends.
+- Clothes: the Add clothes chooser, Add by hand (migration 7 adds garment
+  fit), Filter, Select, and the garment page.
+- Style this item, Favourite looks, and Plan a matching look.
+
+Still waiting on the service: friends' outfits and votes in a plan, sending a
+plan, "Make these looks", calendar connect, share links, and the style quiz.
+
 **Probably out of scope:** the `Store*` screens are a merchant dashboard, a
 different product surface.
 

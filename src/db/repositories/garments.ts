@@ -13,6 +13,7 @@ import {
   type SeasonId,
 } from '@/constants/taxonomy';
 import { dayOffset, nowInstant, today } from '@/lib/dates';
+import { colourFamilyOf } from '@/lib/colour-family';
 import { createId } from '@/lib/id';
 import { getDatabase } from '../client';
 import { garmentToColumns, rowToGarment, rowToWearEntry } from '../mappers';
@@ -38,6 +39,7 @@ const COLUMNS = [
   'secondary_color',
   'material',
   'pattern',
+  'fit',
   'seasons',
   'parts',
   'tags',
@@ -122,6 +124,14 @@ export async function listGarments(query: GarmentQuery = {}): Promise<Garment[]>
     `SELECT * FROM garments ${where} ORDER BY ${orderBy};`,
     params,
   );
+  // Colour is matched to the nearest named colour, which SQL cannot do, so it
+  // narrows the rows here. A wardrobe is small enough that this is free.
+  if (query.colours?.length) {
+    const wanted = query.colours;
+    return rows
+      .map(rowToGarment)
+      .filter((garment) => wanted.includes(colourFamilyOf(garment.primaryColor) ?? ''));
+  }
 
   return rows.map(rowToGarment);
 }
@@ -145,6 +155,7 @@ function materialize(draft: GarmentDraft): Garment {
     secondaryColor: draft.secondaryColor ?? null,
     material: draft.material ?? null,
     pattern: draft.pattern ?? null,
+    fit: draft.fit ?? null,
     seasons: draft.seasons ?? [],
     parts: draft.parts ?? [],
     tags: draft.tags ?? [],

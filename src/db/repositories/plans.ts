@@ -10,7 +10,16 @@ import { nowInstant, today } from '@/lib/dates';
 import { createId } from '@/lib/id';
 import { getDatabase } from '../client';
 import { rowToPlan, rowToStyleTwin } from '../mappers';
-import type { Plan, PlanRow, StyleTwin, StyleTwinRow, TwinRelation } from '../types';
+import type {
+  Plan,
+  PlanRow,
+  StyleTwin,
+  StyleTwinRow,
+  TwinBoard,
+  TwinLook,
+  TwinRelation,
+  TwinTake,
+} from '../types';
 
 /**
  * Plans on or after today, soonest first.
@@ -200,6 +209,9 @@ export type StyleTwinDraft = {
   traits?: string[];
   difference?: string | null;
   sharedOutfits?: number;
+  boards?: TwinBoard[];
+  looks?: TwinLook[];
+  take?: TwinTake | null;
 };
 
 /** Clamped because the file is hand-edited and a match is a percentage. */
@@ -226,14 +238,17 @@ export async function createStyleTwin(draft: StyleTwinDraft): Promise<StyleTwin>
     traits: draft.traits ?? [],
     difference: draft.difference ?? null,
     sharedOutfits: Math.max(0, Math.round(draft.sharedOutfits ?? 0)),
+    boards: draft.boards ?? [],
+    looks: draft.looks ?? [],
+    take: draft.take ?? null,
     createdAt: nowInstant(),
   };
 
   await db.runAsync(
     `INSERT INTO style_twins
        (id, name, handle, relation, match_percent, style_percent, colour_percent,
-        fit_percent, traits, difference, shared_outfits, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+        fit_percent, traits, difference, shared_outfits, boards, looks, take, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
     [
       twin.id,
       twin.name,
@@ -246,6 +261,9 @@ export async function createStyleTwin(draft: StyleTwinDraft): Promise<StyleTwin>
       JSON.stringify(twin.traits),
       twin.difference,
       twin.sharedOutfits,
+      JSON.stringify(twin.boards),
+      JSON.stringify(twin.looks),
+      twin.take ? JSON.stringify(twin.take) : null,
       twin.createdAt,
     ],
   );
@@ -267,6 +285,21 @@ export async function fillStyleTwinProfile(draft: StyleTwinDraft): Promise<boole
     [draft.name],
   );
   if (!existing) return false;
+
+  // What the twin shares arrived after the profile did, so it is filled in
+  // separately — into empty columns only, never over what is there.
+  await db.runAsync(
+    `UPDATE style_twins
+        SET boards = ?, looks = ?, take = ?
+      WHERE id = ? AND boards = '[]' AND looks = '[]' AND take IS NULL;`,
+    [
+      JSON.stringify(draft.boards ?? []),
+      JSON.stringify(draft.looks ?? []),
+      draft.take ? JSON.stringify(draft.take) : null,
+      existing.id,
+    ],
+  );
+
   if (existing.handle !== null) return true;
 
   await db.runAsync(

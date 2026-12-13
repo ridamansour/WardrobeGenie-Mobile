@@ -11,19 +11,19 @@
  * whatever the caller has.
  */
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 
 import {
   Button,
-  Card,
   Chip,
   ChipGroup,
+  GarmentGlyph,
   Icon,
   Label,
   ScaleField,
-  SectionHeader,
   Text,
   TextField,
   type ChipOption,
@@ -45,6 +45,7 @@ import {
   type PatternId,
   type SeasonId,
 } from '@/constants/taxonomy';
+import { CATEGORY_ART, SEASON_PATHS } from '@/features/clothes/clothesArt';
 import { useTheme } from '@/theme';
 import { spacing } from '@/theme/tokens';
 
@@ -69,13 +70,30 @@ export type GarmentFieldsProps = {
   onChange: (patch: Partial<GarmentFieldsValue>) => void;
   /** Set when a save was attempted with the name empty. */
   nameProblem?: string;
+  /** Drawn after "Details Genie found" — the detail screen puts laundry here,
+   *  where the prototype has it. */
+  afterDetails?: ReactNode;
 };
 
-export function GarmentFields({ value, onChange, nameProblem }: GarmentFieldsProps) {
+/**
+ * The fields sit straight on the page, each with its own label, in the
+ * prototype's order: name, category, type, details found, then material,
+ * pattern, seasons, the two scales, tags and notes. No cards: the page is one
+ * form, and boxing each field made it read as eight separate ones.
+ */
+export function GarmentFields({ value, onChange, nameProblem, afterDetails }: GarmentFieldsProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
 
   const categoryOptions = useMemo<ChipOption<CategoryId>[]>(
-    () => CATEGORIES.map((id) => ({ value: id, label: t(tKey.category(id)) })),
+    () =>
+      CATEGORIES.map((id) => ({
+        value: id,
+        label: t(tKey.category(id)),
+        adornment: (
+          <GarmentGlyph shape={CATEGORY_ART[id].shape} color={CATEGORY_ART[id].fill} size={18} />
+        ),
+      })),
     [t],
   );
 
@@ -96,8 +114,23 @@ export function GarmentFields({ value, onChange, nameProblem }: GarmentFieldsPro
     [t],
   );
   const seasonOptions = useMemo<ChipOption<SeasonId>[]>(
-    () => SEASONS.map((id) => ({ value: id, label: t(tKey.season(id)) })),
-    [t],
+    () =>
+      SEASONS.map((id) => ({
+        value: id,
+        label: t(tKey.season(id)),
+        adornment: (
+          <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
+            <Path
+              d={SEASON_PATHS[id]}
+              stroke={colors.accentDeep}
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </Svg>
+        ),
+      })),
+    [t, colors.accentDeep],
   );
   const partOptions = useMemo<ChipOption<GarmentPartId>[]>(
     () => GARMENT_PARTS.map((id) => ({ value: id, label: t(tKey.part(id)) })),
@@ -130,23 +163,36 @@ export function GarmentFields({ value, onChange, nameProblem }: GarmentFieldsPro
         returnKeyType="done"
       />
 
-      <Card>
-        <ChipGroup
-          label={t('garment.category')}
-          options={categoryOptions}
-          value={value.category}
-          onChange={changeCategory}
-        />
-        <View style={styles.gap} />
-        <ChipGroup
-          label={t('garment.type')}
-          options={typeOptions}
-          value={value.type}
-          onChange={(type) => type && onChange({ type })}
-        />
-      </Card>
+      <ChipGroup
+        label={t('garment.category')}
+        options={categoryOptions}
+        value={value.category}
+        onChange={changeCategory}
+      />
 
-      <Card>
+      <ChipGroup
+        label={t('garment.type')}
+        options={typeOptions}
+        value={value.type}
+        onChange={(type) => type && onChange({ type })}
+      />
+
+      <View style={styles.field}>
+        <ChipGroup
+          mode="multi"
+          label={t('garment.detailsFound')}
+          options={partOptions}
+          value={value.parts}
+          onChange={(parts) => onChange({ parts })}
+        />
+        <Text variant="caption" tone="muted">
+          {t('garment.detailsHint')}
+        </Text>
+      </View>
+
+      {afterDetails}
+
+      <View style={styles.field}>
         <ChipGroup
           label={t('garment.material')}
           options={materialOptions}
@@ -154,7 +200,6 @@ export function GarmentFields({ value, onChange, nameProblem }: GarmentFieldsPro
           onChange={(material) => onChange({ material })}
           clearable
         />
-        <View style={styles.gap} />
         <ChipGroup
           label={t('garment.pattern')}
           options={patternOptions}
@@ -162,61 +207,42 @@ export function GarmentFields({ value, onChange, nameProblem }: GarmentFieldsPro
           onChange={(pattern) => onChange({ pattern })}
           clearable
         />
-        <Text variant="caption" tone="muted" style={styles.note}>
+        <Text variant="caption" tone="muted">
           {t('garment.tapToClear')}
         </Text>
-      </Card>
+      </View>
 
-      <Card>
-        <ChipGroup
-          mode="multi"
-          label={t('garment.seasons')}
-          options={seasonOptions}
-          value={value.seasons}
-          onChange={(seasons) => onChange({ seasons })}
-        />
-      </Card>
+      <ChipGroup
+        mode="multi"
+        label={t('garment.seasons')}
+        options={seasonOptions}
+        value={value.seasons}
+        onChange={(seasons) => onChange({ seasons })}
+      />
 
-      <Card>
-        <ScaleField
-          label={t('garment.formality')}
-          value={value.formality}
-          onChange={(formality) => onChange({ formality })}
-          lowLabel={t('garment.formalityLow')}
-          highLabel={t('garment.formalityHigh')}
-          describeStep={(current, total) =>
-            t('garment.scaleStep', { label: t('garment.formality'), current, total })
-          }
-        />
-        <View style={styles.gap} />
-        <ScaleField
-          label={t('garment.warmth')}
-          value={value.warmth}
-          onChange={(warmth) => onChange({ warmth })}
-          lowLabel={t('garment.warmthLow')}
-          highLabel={t('garment.warmthHigh')}
-          describeStep={(current, total) =>
-            t('garment.scaleStep', { label: t('garment.warmth'), current, total })
-          }
-        />
-      </Card>
+      <ScaleField
+        label={t('garment.formality')}
+        value={value.formality}
+        onChange={(formality) => onChange({ formality })}
+        lowLabel={t('garment.formalityLow')}
+        highLabel={t('garment.formalityHigh')}
+        describeStep={(current, total) =>
+          t('garment.scaleStep', { label: t('garment.formality'), current, total })
+        }
+      />
 
-      <Card>
-        <SectionHeader
-          title={t('garment.detailsFound')}
-          subtitle={t('garment.detailsHint')}
-        />
-        <ChipGroup
-          mode="multi"
-          options={partOptions}
-          value={value.parts}
-          onChange={(parts) => onChange({ parts })}
-        />
-      </Card>
+      <ScaleField
+        label={t('garment.warmth')}
+        value={value.warmth}
+        onChange={(warmth) => onChange({ warmth })}
+        lowLabel={t('garment.warmthLow')}
+        highLabel={t('garment.warmthHigh')}
+        describeStep={(current, total) =>
+          t('garment.scaleStep', { label: t('garment.warmth'), current, total })
+        }
+      />
 
-      <Card>
-        <TagEditor tags={value.tags} onChange={(tags) => onChange({ tags })} />
-      </Card>
+      <TagEditor tags={value.tags} onChange={(tags) => onChange({ tags })} />
 
       <TextField
         label={t('garment.notes')}
@@ -293,9 +319,8 @@ function TagEditor({ tags, onChange }: { tags: string[]; onChange: (tags: string
 }
 
 const styles = StyleSheet.create({
-  sections: { gap: spacing.md },
-  gap: { height: spacing.lg },
-  note: { paddingTop: spacing.sm },
+  sections: { gap: spacing.lg },
+  field: { gap: spacing.sm },
   tagWrap: { gap: spacing.sm },
   tagRow: {
     flexDirection: 'row',

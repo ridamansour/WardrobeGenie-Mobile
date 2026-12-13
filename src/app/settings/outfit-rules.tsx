@@ -15,7 +15,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 
-import { GarmentGlyph, Screen, Text, type GlyphName } from '@/components/ui';
+import { GarmentGlyph, Screen, Text } from '@/components/ui';
 import {
   CATEGORIES,
   TYPES_BY_CATEGORY,
@@ -23,6 +23,7 @@ import {
   type CategoryId,
   type GarmentTypeId,
 } from '@/constants/taxonomy';
+import { CATEGORY_ART } from '@/features/clothes/clothesArt';
 import { usePreferencesStore } from '@/store/preferences-store';
 import { NEVER_ALWAYS, type OutfitRules } from '@/store/settings-types';
 import { useToastStore } from '@/store/toast-store';
@@ -32,17 +33,6 @@ import { MIN_TOUCH_TARGET, radius, spacing } from '@/theme/tokens';
 type Choice = 'always' | 'optional' | 'never';
 
 const CHOICES: readonly Choice[] = ['always', 'optional', 'never'];
-
-/** Each category's picture and fill, from the prototype. */
-const CATEGORY_ART: Record<CategoryId, { shape: GlyphName; fill: string }> = {
-  tops: { shape: 'shirt', fill: '#8fb0dc' },
-  bottoms: { shape: 'trousers', fill: '#e3d5b8' },
-  onePiece: { shape: 'dress', fill: '#22315a' },
-  outerwear: { shape: 'jacket', fill: '#556b2f' },
-  shoes: { shape: 'shoe', fill: '#ffffff' },
-  headNeck: { shape: 'headCovering', fill: '#e3d5b8' },
-  accessories: { shape: 'bag', fill: '#c9a27a' },
-};
 
 export default function OutfitRulesScreen() {
   const { t } = useTranslation();

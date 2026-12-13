@@ -256,7 +256,106 @@
         "Oversized fit"
       ],
       "difference": "She wears more prints",
-      "sharedOutfits": 12
+      "sharedOutfits": 12,
+      "boards": [
+        {
+          "id": "lina-date-night",
+          "name": "Date night ideas",
+          "outfitCount": 6,
+          "access": "view",
+          "thumbs": [
+            {
+              "type": "dress",
+              "color": "#2b2f36"
+            },
+            {
+              "type": "shirtBlouse",
+              "color": "#556b2f"
+            },
+            {
+              "type": "pants",
+              "color": "#e3d5b8"
+            },
+            {
+              "type": "dress",
+              "color": "#8a2f3a"
+            }
+          ]
+        },
+        {
+          "id": "lina-summer",
+          "name": "Summer weekend",
+          "outfitCount": 8,
+          "access": "add",
+          "thumbs": [
+            {
+              "type": "tshirtSweatshirt",
+              "color": "#f4f2ee"
+            },
+            {
+              "type": "pants",
+              "color": "#8fb0dc"
+            },
+            {
+              "type": "tshirtSweatshirt",
+              "color": "#e8c547"
+            },
+            {
+              "type": "shirtBlouse",
+              "color": "#f4f2ee"
+            }
+          ]
+        }
+      ],
+      "looks": [
+        {
+          "title": "Olive jacket, tucked tee",
+          "likeYour": "Olive jacket",
+          "pieces": [
+            {
+              "type": "jacket",
+              "color": "#556b2f",
+              "yours": true
+            },
+            {
+              "type": "tshirtSweatshirt",
+              "color": "#f4f2ee"
+            },
+            {
+              "type": "pants",
+              "color": "#e3d5b8"
+            },
+            {
+              "type": "shoe",
+              "color": "#7a5230"
+            }
+          ]
+        },
+        {
+          "title": "Dark jeans, all neutral",
+          "likeYour": "Dark jeans",
+          "pieces": [
+            {
+              "type": "tshirtSweatshirt",
+              "color": "#2b2f36"
+            },
+            {
+              "type": "pants",
+              "color": "#3b5b8c",
+              "yours": true
+            },
+            {
+              "type": "shoe",
+              "color": "#ffffff"
+            }
+          ]
+        }
+      ],
+      "take": {
+        "likedCount": 3,
+        "outfitName": "Easy layers",
+        "quote": "Swap the chinos for your dark jeans, it'll look sharper."
+      }
     },
     {
       "name": "Omar Saleh",
@@ -271,7 +370,59 @@
         "Navy and white"
       ],
       "difference": "He dresses up more often",
-      "sharedOutfits": 5
+      "sharedOutfits": 5,
+      "boards": [
+        {
+          "id": "omar-work",
+          "name": "Work week",
+          "outfitCount": 5,
+          "access": "view",
+          "thumbs": [
+            {
+              "type": "shirtBlouse",
+              "color": "#f4f2ee"
+            },
+            {
+              "type": "pants",
+              "color": "#22315a"
+            },
+            {
+              "type": "jacket",
+              "color": "#22315a"
+            },
+            {
+              "type": "shoe",
+              "color": "#2b2f36"
+            }
+          ]
+        }
+      ],
+      "looks": [
+        {
+          "title": "Navy blazer, white shirt",
+          "likeYour": "White cotton tee",
+          "pieces": [
+            {
+              "type": "jacket",
+              "color": "#22315a"
+            },
+            {
+              "type": "tshirtSweatshirt",
+              "color": "#ffffff",
+              "yours": true
+            },
+            {
+              "type": "pants",
+              "color": "#8a8f98"
+            }
+          ]
+        }
+      ],
+      "take": {
+        "likedCount": 1,
+        "outfitName": "Quiet charcoal",
+        "quote": "Good with the white trainers too."
+      }
     },
     {
       "name": "Hadeel Nasser",

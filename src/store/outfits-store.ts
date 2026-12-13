@@ -17,6 +17,7 @@ import { create } from 'zustand';
 
 import {
   createBoard,
+  createOutfit,
   deleteBoard,
   listBoards,
   listOutfitHistory,
@@ -26,7 +27,10 @@ import {
   moveOutfit,
   removeOutfit,
   renameBoard,
+  saveTwinBoard,
   setOutfitHistoryState,
+  shareBoard,
+  unsaveTwinBoard,
 } from '@/db/repositories/outfits';
 import { setPlanOutfitId } from '@/db/repositories/plans';
 import type {
@@ -36,6 +40,7 @@ import type {
   OutfitQuery,
   OutfitSort,
   OutfitState,
+  TwinBoard,
 } from '@/db/types';
 import { useHomeStore } from './home-store';
 
@@ -80,6 +85,13 @@ type OutfitsState = {
   removeBoard: (id: string) => Promise<BoardSnapshot | null>;
   /** Recreates a deleted board and puts its outfits back on it. */
   restoreBoard: (snapshot: BoardSnapshot) => Promise<void>;
+  /** Shares a board with twins, or stops sharing it with an empty list. */
+  setBoardSharing: (id: string, twinIds: string[], access: Board['shareAccess']) => Promise<void>;
+  /** Keeps a twin's shared board among the user's boards, or lets it go. */
+  keepTwinBoard: (twinId: string, twinName: string, board: TwinBoard) => Promise<boolean>;
+  dropTwinBoard: (twinId: string, twinBoardId: string) => Promise<void>;
+  /** Saves a new outfit built from the user's own pieces. */
+  saveNewOutfit: (name: string, garmentIds: string[]) => Promise<Outfit>;
 
   wearOutfit: (id: string) => Promise<void>;
   putOnBoard: (id: string, boardId: string | null) => Promise<void>;
@@ -222,6 +234,28 @@ export const useOutfitsStore = create<OutfitsState>()((set, get) => ({
     if (!board) return;
     for (const outfitId of snapshot.outfitIds) await moveOutfit(outfitId, board.id);
     set({ boards: await listBoards(), outfits: await listOutfits(get().query) });
+  },
+
+  setBoardSharing: async (id, twinIds, access) => {
+    await shareBoard(id, twinIds, access);
+    set({ boards: await listBoards() });
+  },
+
+  keepTwinBoard: async (twinId, twinName, board) => {
+    const saved = await saveTwinBoard(twinId, twinName, board);
+    set({ boards: await listBoards() });
+    return saved !== null;
+  },
+
+  dropTwinBoard: async (twinId, twinBoardId) => {
+    await unsaveTwinBoard(twinId, twinBoardId);
+    set({ boards: await listBoards() });
+  },
+
+  saveNewOutfit: async (name, garmentIds) => {
+    const outfit = await createOutfit({ name, garmentIds });
+    set({ outfits: await listOutfits(get().query), boards: await listBoards() });
+    return outfit;
   },
 
   wearOutfit: async (id) => {

@@ -47,8 +47,9 @@ export function ComingUpEvents({
         <Pressable
           accessibilityRole="button"
           onPress={onAddEvent}
-          style={styles.headAction}
+          style={[styles.headAction, styles.addEvent]}
         >
+          <Icon name="plus" size={16} color={colors.accentDeep} />
           <Text variant="small" tone="accent">
             {t('outfits.addEvent')}
           </Text>
@@ -166,6 +167,7 @@ export function ComingUpEvents({
 }
 
 const styles = StyleSheet.create({
+  addEvent: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   section: { gap: spacing.sm },
   flex: { flex: 1 },
 

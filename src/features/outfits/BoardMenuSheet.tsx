@@ -15,17 +15,33 @@ import type { Board } from '@/db/types';
 
 export type BoardMenuSheetProps = {
   board: Board | null;
+  onShare: () => void;
   onRename: () => void;
   onDelete: () => void;
   onClose: () => void;
 };
 
-export function BoardMenuSheet({ board, onRename, onDelete, onClose }: BoardMenuSheetProps) {
+export function BoardMenuSheet({
+  board,
+  onShare,
+  onRename,
+  onDelete,
+  onClose,
+}: BoardMenuSheetProps) {
   const { t } = useTranslation();
 
   return (
     <Sheet visible={board !== null} onClose={onClose} title={board?.name ?? ''}>
       <ListGroup>
+        <ListRow
+          title={t('outfits.shareBoard')}
+          subtitle={
+            board && board.sharedWith.length > 0
+              ? t('outfits.sharedWithCount', { count: board.sharedWith.length })
+              : undefined
+          }
+          onPress={onShare}
+        />
         <ListRow title={t('outfits.renameBoard')} onPress={onRename} />
         <ListRow
           title={t('outfits.deleteBoard')}

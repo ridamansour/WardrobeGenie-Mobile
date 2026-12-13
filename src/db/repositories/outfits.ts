@@ -27,6 +27,7 @@ import type {
   OutfitQuery,
   OutfitRow,
   OutfitState,
+  TwinBoard,
 } from '../types';
 
 /** A piece row, tagged with the outfit it belongs to. */
@@ -212,7 +213,8 @@ export async function countOutfits(): Promise<number> {
 export async function listBoards(): Promise<Board[]> {
   const db = await getDatabase();
   const rows = await db.getAllAsync<BoardRow>(
-    `SELECT b.id, b.name, b.created_at,
+    `SELECT b.id, b.name, b.created_at, b.shared_with, b.share_access,
+            b.from_twin_id, b.from_snapshot,
             (SELECT COUNT(*) FROM outfits o WHERE o.board_id = b.id) AS outfit_count
        FROM boards b
       ORDER BY b.created_at ASC;`,
@@ -242,6 +244,10 @@ export async function createBoard(name: string): Promise<Board | null> {
     id: createId('brd'),
     name: trimmed,
     outfitCount: 0,
+    sharedWith: [],
+    shareAccess: 'view',
+    fromTwinId: null,
+    fromSnapshot: null,
     createdAt: nowInstant(),
   };
 
@@ -252,6 +258,66 @@ export async function createBoard(name: string): Promise<Board | null> {
   ]);
 
   return board;
+}
+
+/**
+ * Shares a board with some style twins, or stops sharing it with an empty
+ * list. They see its outfits, never the rest of the wardrobe.
+ */
+export async function shareBoard(
+  id: string,
+  twinIds: string[],
+  access: Board['shareAccess'],
+): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync(`UPDATE boards SET shared_with = ?, share_access = ? WHERE id = ?;`, [
+    JSON.stringify(twinIds),
+    access,
+    id,
+  ]);
+}
+
+/**
+ * Keeps a twin's shared board among the user's boards. Named after the twin
+ * so it cannot be mistaken for one of the user's own, and a second save of
+ * the same board does nothing.
+ */
+export async function saveTwinBoard(
+  twinId: string,
+  twinName: string,
+  board: TwinBoard,
+): Promise<Board | null> {
+  const db = await getDatabase();
+  const existing = await db.getFirstAsync<{ id: string }>(
+    `SELECT id FROM boards WHERE from_twin_id = ? AND json_extract(from_snapshot, '$.id') = ?;`,
+    [twinId, board.id],
+  );
+  if (existing) return null;
+
+  const saved: Board = {
+    id: createId('brd'),
+    name: `${twinName} · ${board.name}`,
+    outfitCount: 0,
+    sharedWith: [],
+    shareAccess: 'view',
+    fromTwinId: twinId,
+    fromSnapshot: board,
+    createdAt: nowInstant(),
+  };
+  await db.runAsync(
+    `INSERT INTO boards (id, name, created_at, from_twin_id, from_snapshot) VALUES (?, ?, ?, ?, ?);`,
+    [saved.id, saved.name, saved.createdAt, twinId, JSON.stringify(board)],
+  );
+  return saved;
+}
+
+/** Removes a saved twin board, found by the twin and their board's id. */
+export async function unsaveTwinBoard(twinId: string, twinBoardId: string): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync(
+    `DELETE FROM boards WHERE from_twin_id = ? AND json_extract(from_snapshot, '$.id') = ?;`,
+    [twinId, twinBoardId],
+  );
 }
 
 /** Renames a board. Returns false when the new name is taken. */

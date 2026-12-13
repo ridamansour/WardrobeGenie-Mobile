@@ -15,6 +15,7 @@ import { create } from 'zustand';
 
 import {
   createGarment,
+  deleteGarments,
   deleteGarment,
   getWardrobeStats,
   listGarments,
@@ -75,6 +76,13 @@ type WardrobeState = {
   undoRemove: (snapshot: GarmentSnapshot) => Promise<void>;
   wear: (id: string) => Promise<void>;
   toggleFavourite: (id: string) => Promise<void>;
+  /** Applies one edit to several pieces; returns them as they were, for undo. */
+  editMany: (ids: string[], patch: GarmentPatch) => Promise<Garment[]>;
+  /** Puts edited pieces back exactly as they were. */
+  restoreMany: (previous: Garment[]) => Promise<void>;
+  /** Deletes several pieces; returns snapshots for undo. */
+  removeMany: (ids: string[]) => Promise<GarmentSnapshot[]>;
+  undoRemoveMany: (snapshots: GarmentSnapshot[]) => Promise<void>;
 };
 
 export const useWardrobeStore = create<WardrobeState>()((set, get) => {
@@ -162,6 +170,32 @@ export const useWardrobeStore = create<WardrobeState>()((set, get) => {
       const garment = get().garments.find((item) => item.id === id);
       if (!garment) return;
       await setFavourite(id, !garment.isFavourite);
+      await sync();
+    },
+
+    editMany: async (ids, patch) => {
+      const previous = get().all.filter((garment) => ids.includes(garment.id));
+      for (const id of ids) await updateGarment(id, patch);
+      await sync();
+      return previous;
+    },
+
+    restoreMany: async (previous) => {
+      for (const garment of previous) {
+        const { id, createdAt: _createdAt, updatedAt: _updatedAt, ...fields } = garment;
+        await updateGarment(id, fields);
+      }
+      await sync();
+    },
+
+    removeMany: async (ids) => {
+      const snapshots = await deleteGarments(ids);
+      await sync();
+      return snapshots;
+    },
+
+    undoRemoveMany: async (snapshots) => {
+      for (const snapshot of snapshots) await restoreGarment(snapshot);
       await sync();
     },
   };

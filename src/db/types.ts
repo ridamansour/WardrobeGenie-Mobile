@@ -13,6 +13,7 @@
 
 import type {
   CategoryId,
+  GarmentFitId,
   GarmentPartId,
   GarmentTypeId,
   MaterialId,
@@ -39,6 +40,8 @@ export type Garment = {
   secondaryColor: string | null;
   material: MaterialId | null;
   pattern: PatternId | null;
+  /** How it is cut, or null when unknown. */
+  fit: GarmentFitId | null;
   seasons: SeasonId[];
   /** Construction details found on the piece: collar, pocket, zipper… */
   parts: GarmentPartId[];
@@ -70,6 +73,7 @@ export type GarmentDraft = {
   secondaryColor?: string | null;
   material?: MaterialId | null;
   pattern?: PatternId | null;
+  fit?: GarmentFitId | null;
   seasons?: SeasonId[];
   parts?: GarmentPartId[];
   tags?: string[];
@@ -93,6 +97,7 @@ export type GarmentRow = {
   secondary_color: string | null;
   material: string | null;
   pattern: string | null;
+  fit: string | null;
   seasons: string;
   parts: string;
   tags: string;
@@ -193,6 +198,41 @@ export const TWIN_RELATIONS: readonly TwinRelation[] = [
   'blocked',
 ];
 
+/** One garment drawn in a twin's shared board or look. */
+export type SharedPiece = {
+  type: GarmentTypeId;
+  /** `#rrggbb`. */
+  color: string;
+  /** True when this piece is like one the user owns. */
+  yours?: boolean;
+};
+
+/** A board a twin shares with the user. */
+export type TwinBoard = {
+  id: string;
+  name: string;
+  outfitCount: number;
+  /** Whether the user may only look, or also add ideas. */
+  access: 'view' | 'add';
+  /** Up to four pieces, one from each of its first outfits. */
+  thumbs: SharedPiece[];
+};
+
+/** How a twin wears a piece like one the user owns. */
+export type TwinLook = {
+  title: string;
+  /** The user's own piece it is like, by name: "Olive jacket". */
+  likeYour: string;
+  pieces: SharedPiece[];
+};
+
+/** What a twin has said about the user's outfits. */
+export type TwinTake = {
+  likedCount: number;
+  outfitName: string;
+  quote: string;
+};
+
 /** Someone whose wardrobe overlaps the user's. Computed elsewhere, read here. */
 export type StyleTwin = {
   id: string;
@@ -212,6 +252,9 @@ export type StyleTwin = {
   difference: string | null;
   /** How many outfits they share with the user. */
   sharedOutfits: number;
+  boards: TwinBoard[];
+  looks: TwinLook[];
+  take: TwinTake | null;
   createdAt: InstantString;
 };
 
@@ -227,6 +270,9 @@ export type StyleTwinRow = {
   traits: string;
   difference: string | null;
   shared_outfits: number;
+  boards: string;
+  looks: string;
+  take: string | null;
   created_at: string;
 };
 
@@ -236,6 +282,13 @@ export type Board = {
   name: string;
   /** How many outfits are in it. Counted, not stored. */
   outfitCount: number;
+  /** Style twins it is shared with, by id. */
+  sharedWith: string[];
+  shareAccess: 'view' | 'add';
+  /** Set when the board was saved from a twin rather than made here. */
+  fromTwinId: string | null;
+  /** What the twin's board held when it was saved. */
+  fromSnapshot: TwinBoard | null;
   createdAt: InstantString;
 };
 
@@ -243,6 +296,10 @@ export type BoardRow = {
   id: string;
   name: string;
   outfit_count: number;
+  shared_with: string;
+  share_access: string;
+  from_twin_id: string | null;
+  from_snapshot: string | null;
   created_at: string;
 };
 
@@ -405,6 +462,8 @@ export type GarmentQuery = {
   search?: string;
   categories?: CategoryId[];
   seasons?: SeasonId[];
+  /** Colour families, matched to each piece's nearest; see `colourFamilyOf`. */
+  colours?: string[];
   favouritesOnly?: boolean;
   inLaundryOnly?: boolean;
   /** Pieces untouched for this many days or more. */

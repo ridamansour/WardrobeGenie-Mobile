@@ -12,9 +12,12 @@ import { create } from 'zustand';
 
 import { piecesFor } from '@/db/repositories/outfits';
 import {
+  createPlan,
+  deletePlan,
   listStyleTwins,
   listUpcomingPlans,
   setPlanOutfit,
+  type PlanDraft,
 } from '@/db/repositories/plans';
 import type { OutfitPiece, Plan, StyleTwin } from '@/db/types';
 
@@ -52,6 +55,10 @@ type HomeState = {
   planOutfit: (id: string, outfitName: string | null) => Promise<void>;
   /** Re-reads the friends list, after the user answers a twin elsewhere. */
   reloadTwins: () => Promise<void>;
+  /** Adds an event the user typed in. */
+  addPlan: (draft: PlanDraft) => Promise<Plan>;
+  /** Removes an event, returning it so the caller can offer undo. */
+  removePlan: (id: string) => Promise<Plan | null>;
 };
 
 export const useHomeStore = create<HomeState>()((set, get) => ({
@@ -88,6 +95,21 @@ export const useHomeStore = create<HomeState>()((set, get) => ({
 
   reloadTwins: async () => {
     set({ twins: await listStyleTwins() });
+  },
+
+  addPlan: async (draft) => {
+    const plan = await createPlan(draft);
+    const plans = await listUpcomingPlans();
+    set({ plans, plannedPieces: await piecesByPlan(plans) });
+    return plan;
+  },
+
+  removePlan: async (id) => {
+    const plan = get().plans.find((candidate) => candidate.id === id) ?? null;
+    await deletePlan(id);
+    const plans = await listUpcomingPlans();
+    set({ plans, plannedPieces: await piecesByPlan(plans) });
+    return plan;
   },
 }));
 

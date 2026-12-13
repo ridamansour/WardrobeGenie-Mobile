@@ -13,14 +13,27 @@
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 
-import { Card, Icon, Screen, Text, type IconName } from '@/components/ui';
+import { Icon, Screen, Text } from '@/components/ui';
 import { detectorStatus } from '@/services/detection';
 import { useAddStore } from '@/store/add-store';
 import { showToast } from '@/store/toast-store';
 import { useTheme } from '@/theme';
 import { radius, spacing } from '@/theme/tokens';
+
+/** The three methods' drawings, from the prototype. */
+const METHOD_ART = {
+  photos: { paths: ['M4 8h3l2-3h6l2 3h3v11H4z'], circle: true },
+  tag: {
+    paths: ['M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8'],
+    circle: false,
+  },
+  hand: { paths: ['M4 20l1-4L16 5l3 3L8 19z', 'M14 7l3 3'], circle: false },
+} as const;
+
+type MethodKind = keyof typeof METHOD_ART;
 
 export default function AddMethodScreen() {
   const { t } = useTranslation();
@@ -34,11 +47,12 @@ export default function AddMethodScreen() {
   const detector = detectorStatus();
 
   return (
-    <Screen scroll contentStyle={styles.content}>
+    <Screen scroll underHeader contentStyle={styles.content}>
       <Steps />
 
       <Method
-        icon="camera"
+        kind="photos"
+        main
         title={t('addItem.fromPhotos')}
         body={t('addItem.fromPhotosBody')}
         note={detector.available ? t('addItem.onThisPhone') : t('addItem.detectorOffNote')}
@@ -46,7 +60,7 @@ export default function AddMethodScreen() {
       />
 
       <Method
-        icon="clipboardCheck"
+        kind="tag"
         title={t('addItem.scanTag')}
         body={t('addItem.scanTagBody')}
         onPress={() =>
@@ -58,7 +72,7 @@ export default function AddMethodScreen() {
       />
 
       <Method
-        icon="clothes"
+        kind="hand"
         title={t('addItem.byHand')}
         body={t('addItem.byHandBody')}
         onPress={() => router.push('/garment/new')}
@@ -67,87 +81,143 @@ export default function AddMethodScreen() {
   );
 }
 
-/** "1 Add photo → 2 Check & save", as the prototype heads the flow. */
+/** Add photo → Check & save, with the current step filled in. */
 function Steps() {
   const { t } = useTranslation();
   const { colors } = useTheme();
 
   return (
     <View style={styles.steps} accessibilityRole="header">
-      {[t('addItem.stepPhoto'), t('addItem.stepCheck')].map((label, index) => (
-        <View key={label} style={styles.step}>
-          <View
-            style={[
-              styles.stepNumber,
-              {
-                backgroundColor: index === 0 ? colors.accent : colors.surfaceSunken,
-                borderRadius: radius.pill,
-              },
-            ]}
-          >
-            <Text variant="caption" style={{ color: index === 0 ? colors.onAccent : colors.inkMuted }}>
-              {index + 1}
-            </Text>
-          </View>
-          <Text variant="caption" tone={index === 0 ? 'ink' : 'muted'}>
-            {label}
+      <View style={styles.step}>
+        <View style={[styles.stepNumber, { backgroundColor: colors.accent }]}>
+          <Text variant="small" style={{ color: colors.onAccent }}>
+            1
           </Text>
-          {index === 0 ? <View style={[styles.stepLine, { backgroundColor: colors.line }]} /> : null}
         </View>
-      ))}
+        <Text variant="small" tone="accent">
+          {t('addItem.stepPhoto')}
+        </Text>
+      </View>
+      <View style={[styles.stepLine, { backgroundColor: colors.line }]} />
+      <View style={styles.step}>
+        <View style={[styles.stepNumber, styles.stepTodo, { borderColor: colors.line }]}>
+          <Text variant="small" tone="muted">
+            2
+          </Text>
+        </View>
+        <Text variant="small" tone="muted">
+          {t('addItem.stepCheck')}
+        </Text>
+      </View>
     </View>
   );
 }
 
 function Method({
-  icon,
+  kind,
+  main = false,
   title,
   body,
   note,
   onPress,
 }: {
-  icon: IconName;
+  kind: MethodKind;
+  main?: boolean;
   title: string;
   body: string;
   note?: string;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
+  const tint = {
+    photos: { background: colors.accentSoft, stroke: colors.accent },
+    tag: { background: colors.sponsored, stroke: colors.onSponsored },
+    hand: { background: colors.surfaceSunken, stroke: colors.ink },
+  }[kind];
+  const art = METHOD_ART[kind];
 
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${body}`} onPress={onPress}>
-      <Card size="lg" style={styles.method}>
-        <View style={[styles.methodIcon, { backgroundColor: colors.accentWash, borderRadius: radius.sm }]}>
-          <Icon name={icon} size={22} color={colors.accentDeep} />
-        </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${body}`}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.method,
+        {
+          backgroundColor: colors.surface,
+          borderColor: main ? colors.accent : colors.line,
+          borderWidth: main ? 2 : 1,
+          // Keeps the content from shifting when the main option's border is
+          // thicker than the others'.
+          padding: main ? spacing.sm2 - 1 : spacing.sm2,
+        },
+        pressed && styles.pressed,
+      ]}
+    >
+      <View style={[styles.methodIcon, { backgroundColor: tint.background }]}>
+        <Svg width={26} height={26} viewBox="0 0 24 24" fill="none">
+          {art.paths.map((d) => (
+            <Path
+              key={d}
+              d={d}
+              stroke={tint.stroke}
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          ))}
+          {art.circle ? <Circle cx={12} cy={13} r={3.5} stroke={tint.stroke} strokeWidth={1.8} /> : null}
+        </Svg>
+      </View>
 
-        <View style={styles.methodText}>
-          <Text variant="bodyStrong">{title}</Text>
-          <Text variant="caption" tone="muted">
-            {body}
+      <View style={styles.methodText}>
+        <Text variant="bodyStrong" style={styles.methodTitle}>
+          {title}
+        </Text>
+        <Text variant="caption" tone="muted">
+          {body}
+        </Text>
+        {note ? (
+          <Text variant="caption" tone="accent">
+            {note}
           </Text>
-          {note ? (
-            <Text variant="caption" tone="accent">
-              {note}
-            </Text>
-          ) : null}
-        </View>
+        ) : null}
+      </View>
 
-        <Icon name="chevronEnd" size={16} color={colors.inkMuted} />
-      </Card>
+      <Icon name="chevronEnd" size={18} color={colors.inkMuted} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   content: { gap: spacing.sm2 },
+  pressed: { opacity: 0.8 },
 
-  steps: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs },
-  step: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  stepNumber: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
-  stepLine: { width: 24, height: 1, marginHorizontal: spacing.xs },
+  steps: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm2, marginBottom: spacing.sm },
+  step: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  stepNumber: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepTodo: { borderWidth: 2 },
+  stepLine: { flex: 1, height: 2, borderRadius: 1 },
 
-  method: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm2 },
-  methodIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  method: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md2,
+    borderRadius: radius.lg,
+  },
+  methodIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.xs,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   methodText: { flex: 1, minWidth: 0, gap: spacing.xxs },
+  methodTitle: { fontSize: 16 },
 });

@@ -31,7 +31,10 @@ import {
   TextField,
   type ThumbPiece,
 } from '@/components/ui';
+import { AddEventSheet } from '@/features/outfits/AddEventSheet';
 import { BoardMenuSheet } from '@/features/outfits/BoardMenuSheet';
+import { SavedFromFriendRow } from '@/features/outfits/SavedFromFriendRow';
+import { ShareBoardSheet } from '@/features/outfits/ShareBoardSheet';
 import { BoardTile } from '@/features/outfits/BoardTile';
 import { ComingUpEvents } from '@/features/outfits/ComingUpEvents';
 import { HistoryList } from '@/features/outfits/HistoryList';
@@ -42,7 +45,7 @@ import { PickOutfitSheet } from '@/features/outfits/PickOutfitSheet';
 import type { Board, Outfit, OutfitSort, OutfitState, Plan } from '@/db/types';
 import { OUTFIT_SORTS, OUTFIT_STATES } from '@/db/types';
 import { today } from '@/lib/dates';
-import { useHomeStore, usePlans } from '@/store/home-store';
+import { useHomeStore, usePlans, useStyleTwins } from '@/store/home-store';
 import type { OutfitsSegment } from '@/store/outfits-store';
 import {
   useBoards,
@@ -88,12 +91,19 @@ export default function OutfitsScreen() {
 
   const plans = usePlans();
   const loadHome = useHomeStore((state) => state.load);
+  const addPlan = useHomeStore((state) => state.addPlan);
+  const removePlan = useHomeStore((state) => state.removePlan);
+  const friends = useStyleTwins();
+  const setBoardSharing = useOutfitsStore((state) => state.setBoardSharing);
   const showToast = useToastStore((state) => state.show);
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchText, setSearchText] = useState('');
   const [boardSheetOpen, setBoardSheetOpen] = useState(false);
-  const [boardMenuOpen, setBoardMenuOpen] = useState(false);
+  // The board whose menu is open: the open board's ⋯, or any tile held down.
+  const [menuBoard, setMenuBoard] = useState<Board | null>(null);
+  const [sharingBoard, setSharingBoard] = useState<Board | null>(null);
+  const [addingEvent, setAddingEvent] = useState(false);
   const [renaming, setRenaming] = useState<Board | null>(null);
   const [menuOutfit, setMenuOutfit] = useState<Outfit | null>(null);
   const [moving, setMoving] = useState(false);
@@ -105,6 +115,10 @@ export default function OutfitsScreen() {
   }, [status, load]);
 
   const searching = (query.search ?? '').length > 0;
+  // The user's own boards go in the grid; boards saved from friends are
+  // listed under it, as the prototype separates them.
+  const ownBoards = boards.filter((board) => board.fromTwinId === null);
+  const savedBoards = boards.filter((board) => board.fromTwinId !== null);
   const openBoard = boards.find((board) => board.id === query.boardId) ?? null;
 
   /**
@@ -141,8 +155,6 @@ export default function OutfitsScreen() {
       ? openBoard.name
       : t('outfits.allSaved');
 
-  const notConnected = () =>
-    showToast({ message: t('common.comingSoon'), detail: t('common.serviceNotConnected') });
 
   return (
     <Screen withTabBar scroll contentStyle={styles.content}>
@@ -204,9 +216,31 @@ export default function OutfitsScreen() {
                   setPickFor(plan);
                   setPickingAll(false);
                 }}
-                onOpenGroup={notConnected}
-                onDelete={notConnected}
-                onAddEvent={notConnected}
+                onOpenGroup={(plan) =>
+                  router.push({ pathname: '/plan', params: { planId: plan.id } })
+                }
+                onDelete={(plan) => {
+                  void removePlan(plan.id).then((removed) => {
+                    if (!removed) return;
+                    showToast({
+                      message: t('outfits.eventRemoved', { title: removed.title }),
+                      actionLabel: t('common.undo'),
+                      onAction: async () => {
+                        await addPlan({
+                          title: removed.title,
+                          subtitle: removed.subtitle,
+                          occasion: removed.occasion,
+                          styleIntent: removed.styleIntent,
+                          plannedOn: removed.plannedOn,
+                          outfitName: removed.outfitName,
+                          outfitId: removed.outfitId,
+                          isGroup: removed.isGroup,
+                        });
+                      },
+                    });
+                  });
+                }}
+                onAddEvent={() => setAddingEvent(true)}
               />
 
               <View style={styles.section}>
@@ -222,7 +256,7 @@ export default function OutfitsScreen() {
                     />
                   </View>
 
-                  {boards.map((board) => (
+                  {ownBoards.map((board) => (
                     <View key={board.id} style={styles.boardCell}>
                       <BoardTile
                         name={board.name}
@@ -230,6 +264,12 @@ export default function OutfitsScreen() {
                         preview={previewFor(board.id)}
                         selected={query.boardId === board.id}
                         onPress={() => void setBoard(board.id)}
+                        onLongPress={() => setMenuBoard(board)}
+                        sharedLabel={
+                          board.sharedWith.length > 0
+                            ? t('outfits.sharedWithCount', { count: board.sharedWith.length })
+                            : undefined
+                        }
                       />
                     </View>
                   ))}
@@ -243,6 +283,16 @@ export default function OutfitsScreen() {
                     />
                   </View>
                 </View>
+
+                {savedBoards.map((board) => (
+                  <SavedFromFriendRow
+                    key={board.id}
+                    board={board}
+                    onPress={() => {
+                      if (board.fromTwinId) router.push(`/twins/${board.fromTwinId}`);
+                    }}
+                  />
+                ))}
               </View>
             </>
           ) : null}
@@ -259,7 +309,7 @@ export default function OutfitsScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t('outfits.boardOptions', { name: openBoard.name })}
-                  onPress={() => setBoardMenuOpen(true)}
+                  onPress={() => setMenuBoard(openBoard)}
                   style={styles.iconButton}
                 >
                   <Icon name="more" size={22} color={colors.ink} />
@@ -372,17 +422,22 @@ export default function OutfitsScreen() {
       />
 
       <BoardMenuSheet
-        board={boardMenuOpen ? openBoard : null}
-        onClose={() => setBoardMenuOpen(false)}
+        board={menuBoard}
+        onClose={() => setMenuBoard(null)}
+        onShare={() => {
+          setSharingBoard(menuBoard);
+          setMenuBoard(null);
+        }}
         onRename={() => {
-          setBoardMenuOpen(false);
-          setRenaming(openBoard);
+          setRenaming(menuBoard);
+          setMenuBoard(null);
         }}
         onDelete={() => {
-          if (!openBoard) return;
-          const name = openBoard.name;
-          setBoardMenuOpen(false);
-          void removeBoard(openBoard.id).then((snapshot) => {
+          if (!menuBoard) return;
+          const name = menuBoard.name;
+          const id = menuBoard.id;
+          setMenuBoard(null);
+          void removeBoard(id).then((snapshot) => {
             if (!snapshot) return;
             showToast({
               message: t('outfits.boardDeleted', { name }),
@@ -394,6 +449,33 @@ export default function OutfitsScreen() {
               onAction: () => restoreBoard(snapshot),
             });
           });
+        }}
+      />
+
+      <ShareBoardSheet
+        key={sharingBoard ? `share-${sharingBoard.id}` : 'share-closed'}
+        board={sharingBoard}
+        friends={friends}
+        onClose={() => setSharingBoard(null)}
+        onSave={async (twinIds, access) => {
+          if (!sharingBoard) return;
+          await setBoardSharing(sharingBoard.id, twinIds, access);
+          showToast({
+            message:
+              twinIds.length === 0
+                ? t('outfits.sharingStopped', { name: sharingBoard.name })
+                : t('outfits.sharedToast', { name: sharingBoard.name, count: twinIds.length }),
+          });
+        }}
+      />
+
+      <AddEventSheet
+        key={addingEvent ? 'event-open' : 'event-closed'}
+        visible={addingEvent}
+        onClose={() => setAddingEvent(false)}
+        onAdd={async ({ title, plannedOn, occasion }) => {
+          await addPlan({ title, plannedOn, occasion, subtitle: t('outfits.addedByYou') });
+          showToast({ message: t('outfits.eventAdded', { title }) });
         }}
       />
 

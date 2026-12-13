@@ -57,7 +57,7 @@ export function StyleTwinsCard({
             accessibilityRole="button"
             accessibilityLabel={`${twin.name}, ${t('genie.twinMatch', { percent: twin.matchPercent })}`}
             onPress={() => onOpenTwin(twin)}
-            style={[styles.tile, { backgroundColor: colors.bg, borderRadius: radius.xs }]}
+            style={[styles.tile, { backgroundColor: colors.bg, borderRadius: radius.sm }]}
           >
             <Avatar
               name={twin.name}
@@ -77,7 +77,7 @@ export function StyleTwinsCard({
           style={[
             styles.tile,
             styles.planTile,
-            { backgroundColor: colors.sponsored, borderRadius: radius.xs },
+            { backgroundColor: colors.sponsored, borderRadius: radius.sm },
           ]}
         >
           <Icon name="people" size={22} color={colors.onSponsored} />
