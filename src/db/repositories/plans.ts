@@ -154,6 +154,8 @@ export type PlanDraft = {
   outfitName?: string | null;
   outfitId?: string | null;
   isGroup?: boolean;
+  /** The phone calendar event it came from, for imports. */
+  calendarEventId?: string | null;
 };
 
 /** Inserts a plan and returns it as stored. */
@@ -177,8 +179,8 @@ export async function createPlan(draft: PlanDraft): Promise<Plan> {
   await db.runAsync(
     `INSERT INTO plans
        (id, title, subtitle, occasion, style_intent, planned_on, outfit_name,
-        outfit_id, is_group, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+        outfit_id, is_group, created_at, updated_at, calendar_event_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
     [
       plan.id,
       plan.title,
@@ -191,10 +193,23 @@ export async function createPlan(draft: PlanDraft): Promise<Plan> {
       plan.isGroup ? 1 : 0,
       plan.createdAt,
       plan.updatedAt,
+      draft.calendarEventId ?? null,
     ],
   );
 
   return plan;
+}
+
+/** Which of these calendar events already became plans. */
+export async function importedCalendarEventIds(eventIds: string[]): Promise<Set<string>> {
+  if (eventIds.length === 0) return new Set();
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<{ calendar_event_id: string }>(
+    `SELECT calendar_event_id FROM plans
+      WHERE calendar_event_id IN (${eventIds.map(() => '?').join(', ')});`,
+    eventIds,
+  );
+  return new Set(rows.map((row) => row.calendar_event_id));
 }
 
 /** What the seed script supplies to create a style twin. */

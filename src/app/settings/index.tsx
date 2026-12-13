@@ -190,6 +190,18 @@ export default function SettingsHubScreen() {
         },
       ],
     },
+    {
+      label: t('settingsHub.debugging'),
+      tint: 'app',
+      rows: [
+        {
+          title: t('models.title'),
+          subtitle: t('settingsHub.modelsHint'),
+          icon: 'chip',
+          href: '/settings/models',
+        },
+      ],
+    },
   ];
 
   return (

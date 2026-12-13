@@ -26,6 +26,9 @@
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO"
+      ],
+      "blockedPermissions": [
+        "android.permission.WRITE_CALENDAR"
       ]
     },
     "web": {
@@ -75,7 +78,13 @@
           "photosPermission": "WardrobeGenie reads the photos you choose to find the clothes in them. They stay on this phone."
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "WardrobeGenie reads your upcoming events so you can turn them into plans and get outfits for them. Events stay on this phone."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

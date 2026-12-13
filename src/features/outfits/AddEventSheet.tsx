@@ -6,15 +6,16 @@
  * plans for and a list of seven is one row of taps rather than a date picker.
  * The button says what is still missing instead of greying out.
  *
- * The prototype also connects Google or Apple Calendar. That needs a native
- * calendar module this build does not include, so it is not offered.
+ * Events already in a calendar app can be imported instead (`onImportCalendar`,
+ * offered only when this build has the calendar module).
  */
 
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Button, ChipGroup, Sheet, TextField } from '@/components/ui';
+import { Button, ChipGroup, Icon, Sheet, TextField } from '@/components/ui';
+import { useTheme } from '@/theme';
 import type { OccasionId } from '@/constants/taxonomy';
 import { dayOffset, fromDayString } from '@/lib/dates';
 import { spacing } from '@/theme/tokens';
@@ -33,10 +34,13 @@ export type AddEventSheetProps = {
   visible: boolean;
   onClose: () => void;
   onAdd: (event: { title: string; plannedOn: string; occasion: OccasionId | null }) => Promise<void>;
+  /** Opens the calendar import instead; absent when there is no calendar module. */
+  onImportCalendar?: () => void;
 };
 
-export function AddEventSheet({ visible, onClose, onAdd }: AddEventSheetProps) {
+export function AddEventSheet({ visible, onClose, onAdd, onImportCalendar }: AddEventSheetProps) {
   const { t, i18n } = useTranslation();
+  const { colors } = useTheme();
   const [title, setTitle] = useState('');
   const [day, setDay] = useState<string | null>(null);
   const [occasion, setOccasion] = useState<OccasionId | null>(null);
@@ -87,13 +91,24 @@ export function AddEventSheet({ visible, onClose, onAdd }: AddEventSheetProps) {
         />
       }
     >
+      {onImportCalendar ? (
+        <Button
+          variant="secondary"
+          fullWidth
+          icon={<Icon name="calendar" size={18} color={colors.ink} />}
+          label={t('calendarImport.fromCalendar')}
+          onPress={() => {
+            onClose();
+            onImportCalendar();
+          }}
+        />
+      ) : null}
       <TextField
         label={t('outfits.eventWhat')}
         value={title}
         onChangeText={setTitle}
         placeholder={t('outfits.eventPlaceholder')}
         autoCapitalize="sentences"
-        autoFocus
       />
       <View style={styles.group}>
         <ChipGroup

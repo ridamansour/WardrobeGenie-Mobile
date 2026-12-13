@@ -294,6 +294,18 @@ export const MIGRATIONS: Migration[] = [
       `ALTER TABLE outfit_history ADD COLUMN garment_ids TEXT NOT NULL DEFAULT '[]';`,
     ],
   },
+  {
+    version: 10,
+    name: 'plans imported from a calendar',
+    statements: [
+      // The calendar event a plan was imported from, so importing again finds
+      // what is already here instead of adding it twice. Null for plans the
+      // user typed in. The id is the phone calendar's own, never sent anywhere.
+      `ALTER TABLE plans ADD COLUMN calendar_event_id TEXT;`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS idx_plans_calendar_event ON plans (calendar_event_id)
+         WHERE calendar_event_id IS NOT NULL;`,
+    ],
+  },
 ];
 
 /** The version the code expects. Derived, so it can never drift. */

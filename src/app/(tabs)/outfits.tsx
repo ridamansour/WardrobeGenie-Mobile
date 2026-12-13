@@ -32,6 +32,8 @@ import {
   type ThumbPiece,
 } from '@/components/ui';
 import { AddEventSheet } from '@/features/outfits/AddEventSheet';
+import { ImportCalendarSheet } from '@/features/outfits/ImportCalendarSheet';
+import { calendarAvailable } from '@/services/calendar';
 import { BoardMenuSheet } from '@/features/outfits/BoardMenuSheet';
 import { SavedFromFriendRow } from '@/features/outfits/SavedFromFriendRow';
 import { ShareBoardSheet } from '@/features/outfits/ShareBoardSheet';
@@ -104,6 +106,7 @@ export default function OutfitsScreen() {
   const [menuBoard, setMenuBoard] = useState<Board | null>(null);
   const [sharingBoard, setSharingBoard] = useState<Board | null>(null);
   const [addingEvent, setAddingEvent] = useState(false);
+  const [importingCalendar, setImportingCalendar] = useState(false);
   const [renaming, setRenaming] = useState<Board | null>(null);
   const [menuOutfit, setMenuOutfit] = useState<Outfit | null>(null);
   const [moving, setMoving] = useState(false);
@@ -476,6 +479,27 @@ export default function OutfitsScreen() {
         onAdd={async ({ title, plannedOn, occasion }) => {
           await addPlan({ title, plannedOn, occasion, subtitle: t('outfits.addedByYou') });
           showToast({ message: t('outfits.eventAdded', { title }) });
+        }}
+        onImportCalendar={calendarAvailable() ? () => setImportingCalendar(true) : undefined}
+      />
+
+      <ImportCalendarSheet
+        key={importingCalendar ? 'calendar-open' : 'calendar-closed'}
+        visible={importingCalendar}
+        onClose={() => setImportingCalendar(false)}
+        onImport={async (events) => {
+          for (const event of events) {
+            await addPlan({
+              title: event.title,
+              plannedOn: event.day,
+              occasion: event.occasion,
+              // The location, not the calendar's name: for a Google calendar
+              // that is the account's email address.
+              subtitle: event.location ?? t('calendarImport.fromYourCalendar'),
+              calendarEventId: event.id,
+            });
+          }
+          showToast({ message: t('calendarImport.imported', { count: events.length }) });
         }}
       />
 

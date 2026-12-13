@@ -985,7 +985,9 @@
     "signOutBody": "Your clothes and outfits stay on this phone. Sign in again to see your wishlist.",
     "outfitRulesHint": "Must-haves like a head scarf, pieces to skip",
     "tryOnHint": "Your photo, height, background",
-    "dataHint": "Export, clear history, delete account"
+    "dataHint": "Export, clear history, delete account",
+    "debugging": "Debugging",
+    "modelsHint": "Detector, image and text embedders, stylist · run the self-test"
   },
   "settingsProfile": {
     "intro": "Used to hide pieces not in your size and to pick fits. Never shown to stores.",
@@ -1370,9 +1372,7 @@
     "tagline": "Outfits from the clothes you already own.",
     "version": "Version",
     "yourData": "Your data",
-    "dataBody": "Your clothes, photos, outfits and history are stored on this phone. Only your wishlist and account are kept online, in your own private space.",
-    "models": "On-device models",
-    "modelsBody": "Clothing detection, garment description, search understanding and the stylist, all running on this phone"
+    "dataBody": "Your clothes, photos, outfits and history are stored on this phone. Only your wishlist and account are kept online, in your own private space."
   },
   "accountPage": {
     "intro": "How you sign in and how we reach you.",
@@ -1501,22 +1501,22 @@
     "title": "On-device models",
     "intro": "Everything below runs on this phone. Nothing is loaded until it is needed, and each model is released again after two idle minutes or when the app goes to the background.",
     "detector": {
-      "name": "Clothing detection",
+      "name": "Clothing detector (YOLOS)",
       "what": "Finds garments and their details in a photo",
       "source": "YOLOS trained on Fashionpedia · MIT licence · 57 MB"
     },
     "embedder": {
-      "name": "Garment description",
+      "name": "Image embedder (CLIP)",
       "what": "Describes each piece as 512 numbers",
       "source": "CLIP ViT-B/32 by OpenAI · MIT licence · 108 MB"
     },
     "textEncoder": {
-      "name": "Search understanding",
+      "name": "Text embedder (CLIP)",
       "what": "Puts a typed request in the same space as your clothes",
       "source": "CLIP ViT-B/32 text encoder by OpenAI · MIT licence · 71 MB"
     },
     "stylist": {
-      "name": "Stylist",
+      "name": "Stylist (set transformer)",
       "what": "Reads a whole outfit as one look",
       "source": "WardrobeGenie set transformer · 14 MB"
     },
@@ -1617,5 +1617,25 @@
       "network": "Couldn't reach the weather service, so outfits ignore the weather."
     },
     "source": "Weather by Open-Meteo"
+  },
+  "calendarImport": {
+    "fromCalendar": "Import from your calendar",
+    "title": "Import events",
+    "reading": "Reading your calendars…",
+    "intro": "The next two weeks from the calendars on this phone. Ticked events become plans Genie can dress you for.",
+    "import_one": "Import {{count}} event",
+    "import_other": "Import {{count}} events",
+    "pickSome": "Tick at least one event",
+    "already": "Already in your plans",
+    "fromYourCalendar": "From your calendar",
+    "empty": "Nothing in your calendars for the next two weeks.",
+    "openSettings": "Allow calendar access in Settings",
+    "imported_one": "{{count}} event added to your plans.",
+    "imported_other": "{{count}} events added to your plans.",
+    "error": {
+      "unavailable": "Calendar import needs the latest version of the app.",
+      "noPermission": "WardrobeGenie needs permission to read your calendar. Nothing is changed in it and events stay on this phone.",
+      "failed": "Your calendar couldn't be read. Try again in a moment."
+    }
   }
 }
