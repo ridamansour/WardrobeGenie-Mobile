@@ -15,9 +15,11 @@ import { CATEGORY_OF_TYPE, type GarmentPartId, type GarmentTypeId } from '@/cons
 import { quantizeColours, type Box, type ColourShare } from './colour';
 import { partForClass, typeForClass } from './labels';
 import { prepare } from './preprocess';
-import { getSession, modelMeta } from './session';
+import { modelMeta, runDetector } from './session';
+import { runtime } from '../ml/runtime';
 
 export { detectorStatus, type DetectorStatus } from './session';
+export { keepCrop, withCrops } from './crops';
 
 /**
  * Minimum confidence for a garment to be offered at all.
@@ -60,6 +62,13 @@ export type Detection = {
   parts: GarmentPartId[];
   /** False when the score is low enough that the user should confirm. */
   confident: boolean;
+  /**
+   * The crop's CLIP vector, filled in afterwards by `withEmbeddings` in
+   * services/embedding. Null until then, and when the embedder cannot run.
+   */
+  embedding: Float32Array | null;
+  /** This garment cut out of the photo, filled in by `withCrops`. */
+  cropUri?: string | null;
 };
 
 export type DetectionResult = {
@@ -80,20 +89,12 @@ type Slot = { classIndex: number; score: number; box: Box };
  * should check {@link detectorStatus} first.
  */
 export async function detectGarments(uri: string): Promise<DetectionResult> {
-  const session = await getSession();
-  if (session === null) throw new Error('the detector is not available on this device');
-
-  // Safe to resolve here: getSession() returned a session, so the native
-  // module exists and the package's module body has already run.
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const runtime = require('onnxruntime-react-native') as typeof import('onnxruntime-react-native');
-
   const { tensor, pixels } = await prepare(uri);
   const { inputHeight, inputWidth } = modelMeta;
 
   const started = Date.now();
-  const outputs = await session.run({
-    pixel_values: new runtime.Tensor('float32', tensor, [1, 3, inputHeight, inputWidth]),
+  const outputs = await runDetector({
+    pixel_values: new (runtime().Tensor)('float32', tensor, [1, 3, inputHeight, inputWidth]),
   });
   const elapsedMs = Date.now() - started;
 
@@ -191,6 +192,7 @@ export async function detectGarments(uri: string): Promise<DetectionResult> {
       colours,
       parts,
       confident: slot.score >= SURE_SCORE,
+      embedding: null,
     };
   });
 

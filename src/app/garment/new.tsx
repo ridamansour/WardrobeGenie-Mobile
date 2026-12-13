@@ -54,6 +54,8 @@ import {
   SWATCHES,
   type FormalityStep,
 } from '@/features/clothes/clothesArt';
+import { saveGarmentEmbedding } from '@/db/repositories/embeddings';
+import { EMBEDDER_ID, embedPhoto, embedderStatus } from '@/services/embedding';
 import { showToast } from '@/store/toast-store';
 import { useWardrobeStore } from '@/store/wardrobe-store';
 import { useTheme } from '@/theme';
@@ -156,6 +158,10 @@ export default function NewGarmentScreen() {
         imageUri: draft.photoUri,
       });
       setSavedName(garment.name);
+      // A photo taken for this one piece is all garment, so the whole frame
+      // is embedded. In the background: the vector is for the stylist, and
+      // the user should not wait on it to see their piece saved.
+      if (draft.photoUri) void embedSavedPhoto(garment.id, draft.photoUri);
     } catch (error) {
       showToast({
         message: t('common.retry'),
@@ -570,3 +576,14 @@ const styles = StyleSheet.create({
   },
   savedButtons: { flexDirection: 'row', gap: spacing.sm },
 });
+
+/** Best effort: a piece without a vector is still a piece. */
+async function embedSavedPhoto(garmentId: string, uri: string): Promise<void> {
+  if (!embedderStatus().available) return;
+  try {
+    const vector = await embedPhoto(uri);
+    if (vector) await saveGarmentEmbedding(garmentId, { model: EMBEDDER_ID, vector });
+  } catch {
+    // Nothing to tell the user: they asked to save a piece, and it is saved.
+  }
+}

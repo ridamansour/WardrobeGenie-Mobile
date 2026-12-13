@@ -16,6 +16,7 @@ import { dayOffset, nowInstant, today } from '@/lib/dates';
 import { colourFamilyOf } from '@/lib/colour-family';
 import { createId } from '@/lib/id';
 import { getDatabase } from '../client';
+import { getAnyGarmentEmbedding, saveGarmentEmbedding } from './embeddings';
 import { garmentToColumns, rowToGarment, rowToWearEntry } from '../mappers';
 import type {
   DayString,
@@ -25,6 +26,7 @@ import type {
   GarmentQuery,
   GarmentRow,
   GarmentSort,
+  StoredEmbedding,
   WearEntry,
   WearEntryRow,
 } from '../types';
@@ -176,6 +178,7 @@ function materialize(draft: GarmentDraft): Garment {
 export async function createGarment(draft: GarmentDraft): Promise<Garment> {
   const garment = materialize(draft);
   await insert(garment);
+  if (draft.embedding) await saveGarmentEmbedding(garment.id, draft.embedding);
   return garment;
 }
 
@@ -227,6 +230,8 @@ export async function updateGarment(id: string, patch: GarmentPatch): Promise<Ga
 export type GarmentSnapshot = {
   garment: Garment;
   wearEntries: WearEntry[];
+  /** Its CLIP vector, which the cascade also removes. */
+  embedding: StoredEmbedding | null;
 };
 
 /**
@@ -245,9 +250,11 @@ export async function deleteGarment(id: string): Promise<GarmentSnapshot | null>
     [id],
   );
 
+  const embedding = await getAnyGarmentEmbedding(id);
+
   await db.runAsync('DELETE FROM garments WHERE id = ?;', [id]);
 
-  return { garment, wearEntries: wearRows.map(rowToWearEntry) };
+  return { garment, wearEntries: wearRows.map(rowToWearEntry), embedding };
 }
 
 /** Puts a deleted garment and its wear history back, for Undo. */
@@ -262,6 +269,8 @@ export async function restoreGarment(snapshot: GarmentSnapshot): Promise<Garment
       [entry.id, entry.garmentId, entry.wornOn, entry.createdAt],
     );
   }
+
+  if (snapshot.embedding) await saveGarmentEmbedding(snapshot.garment.id, snapshot.embedding);
 
   return snapshot.garment;
 }

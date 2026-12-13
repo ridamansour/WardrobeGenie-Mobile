@@ -10,7 +10,64 @@ handoff that is hard to reconstruct later.
 
 ---
 
-## 1. Start here: the one thing that is broken
+## 0. Update, 13 December 2026 (afternoon): all four models verified on the device
+
+On the Samsung, EAS development build `0876595a`:
+
+| model | self-test on the phone | time (first run, includes loading) |
+| --- | --- | --- |
+| detector (YOLOS) | `logits 1×100×47, boxes 1×100×4` | 1951 ms |
+| CLIP image | cosine **0.9999** with PyTorch | 625 ms |
+| CLIP text | cosine **0.9999**, tokenizer ids exact | 2432 ms |
+| stylist | cosine **1.0000** | 446 ms |
+
+`wg_ex4` through the real add-clothes flow: **dress** (sleeve, neckline) and
+**glasses 54%** under "Needs a look", matching the Mac reference; the saved
+dress got its CLIP vector. So section 1's registration fix works.
+
+It took one more fix: `base64ToBytes` (now `services/ml/jpeg.ts`) stripped
+`=` padding and also subtracted it, cutting the last byte — the JPEG
+end-of-image marker — off every resized photo, and jpeg-js failed with
+"unknown JPEG marker 0". The detector had never run on a device before, so
+it had never been hit. Checked against Node's decoder on 1,200 cases.
+
+### Find outfits now runs on the phone (verified on the device)
+
+`services/recommend` ports the API's `/recommend/search` + `FashionBrain`:
+request → CLIP text; per-role candidates by relevance after the API's
+gatekeeper (formality ±50, warmth ±40, with a fallback when a role empties);
+the API's combinations; stylist score `0.6 × style + 0.4 × relevance`, style
+measured against a taste built from saved outfits (worn ones count twice).
+Shown on `/results`, built to the prototype; Wear / Save / Not for me, with
+Undo. "Work" on the device gave 3 looks in a few seconds.
+
+- **Why not the API's trained text model.** `distilled_query_encoder.pth`
+  (DistilBERT) is distilled from **FashionCLIP**, while the garment vectors
+  and the stylist's training data are **OpenAI CLIP** — the API compares two
+  different spaces. Here both sides are OpenAI CLIP.
+- **Garments without photos** (all of the seed) are read from a description
+  through the text tower ("a photo of a blue pants, Indigo straight jeans").
+  Relevance always uses descriptions so photo and no-photo pieces compete
+  fairly; the stylist uses the photo vector when there is one. Results say
+  how many pieces were read from words.
+- **Relevance display** spreads the measured 0.45–0.70 cosine band over
+  0–100 (`percentRelevance`); ranking uses raw scores.
+- Still assumed: 24 °C (Genie's weather line is a stand-in) and English
+  queries (CLIP reads English; an Arabic request will match poorly).
+- **Looks open** on `/look` (like a saved outfit's page) and both screens
+  share `store/recommend-store.ts`, so coming back keeps the same looks.
+- **History:** every look shown is written as "shown" when it appears;
+  Save / Wear / Not for me move that same row, Undo moves it back (one row
+  per decision; `markOutfitWorn(…, logHistory=false)` avoids a second row).
+  Migration 9 gives `outfit_history` a `garment_ids` column so an unsaved
+  suggestion still has thumbnails. Verified: one search of 4 looks → 4 rows.
+- **Crops:** each detection gets its own crop (box + 6% margin,
+  `services/detection/crops.ts`); review shows it and the saved garment keeps
+  it as its photo, copied out of the cache only when saved.
+- Not done: "Not for me" logs the row but does not yet move the taste
+  (`updateTaste` exists); "Check my outfit" still says not connected.
+
+## 1. (Resolved, kept for history) The one thing that was broken
 
 **On-device garment detection does not work yet, and the fix is written but
 unverified.**
@@ -65,9 +122,16 @@ should land under "Needs a look" on the review screen rather than being saved
 silently.
 
 If it still reports unavailable, the probe that diagnosed it the first time is
-three `console.log` lines at the top of `loadRuntime()` in
-`src/services/detection/session.ts`; its output appears in the Metro terminal,
-not in logcat.
+three `console.log` lines at the top of `loadRuntime()`, which now lives in
+`src/services/ml/runtime.ts` (shared by all three models); its output appears
+in the Metro terminal, not in logcat.
+
+The same build also carries CLIP and the stylist (section 5a). After
+installing, open **Settings › About › On-device models** and tap
+**Run self-test**: it runs all three on the phone and prints, for CLIP and the
+stylist, the cosine against PyTorch's answer from the export. Expect
+**0.9999** for both CLIP towers and **1.0000** for the stylist; the detector just has to
+come back `logits 1×100×47`.
 
 ---
 
@@ -179,6 +243,58 @@ Two deliberate departures from the prototype, both documented in code:
 
 ---
 
+### 5a. CLIP and the stylist (added 13 December 2026, not yet run on a device)
+
+Three more graphs beside the detector, same runtime:
+
+| file | what | size | vs PyTorch |
+| --- | --- | --- | --- |
+| `clip-vision.onnx` | `openai/clip-vit-base-patch32` image tower, 512-d, unit length | 108 MB | 0.9999 (self-test and 8 photos) |
+| `clip-text.onnx` | the same CLIP's text tower: a typed query in the garments' space | 71 MB | 0.9999 (four query lengths) |
+| `stylist.onnx` | the API's `OutfitEmbeddingTransformer`, `best_stylist.pth`, any piece count | 14 MB | 1.0000 (1, 2, 3, 4, 6 pieces) |
+
+- **Why the CLIP teacher, not the API's distilled MobileNet.** The stylist was
+  trained on the student's vectors, and the student was fitted by MSE to
+  exactly this CLIP. So the teacher feeds the stylist the space it learned,
+  without the student's error.
+- **Text encoder** replaces the API's distilled query encoder. Its tokenizer
+  is ported to `services/text/tokenizer.ts` and ships only CLIP's merge list
+  (ids are derived); it matched `CLIPTokenizerFast` on all 50,008 lines of
+  `data/fashion_queries_realworld.txt` plus Arabic, CJK and emoji. The token
+  table (101 MB fp32, a Gather the quantiser skips) is stored as per-row int8.
+- **Stylist categories** are the 27 Fashionpedia garment classes 0–26, which
+  is the detector's label order and `TYPE_BY_CLASS`; `categoryOfType` maps.
+- **Quantisation is weight-only 8-bit (`MatMulNBits`).** ONNX Runtime's usual
+  `quantize_dynamic` was tried first and rejected: cosine 0.89 on CLIP, and
+  batch-dependent (activation scales are per batch).
+- **Two exporter traps, both caught by checks in the scripts.** The legacy
+  `torch.onnx` tracer bakes the example's batch / piece count into attention
+  reshapes, so the graphs use `dynamo=True` with dynamic dims.
+- **Crop preprocessing** matches `CLIPImageProcessor` (shortest side 224,
+  centre crop) by cutting the box's centred square. Android's resize does not
+  antialias (cosine down to 0.89), so crops are resized natively to 4× and
+  box-averaged in JS: min 0.985, mean 0.995 against the processor.
+- **Lazy loading.** `bundledModel` in `services/ml/runtime.ts` loads a
+  session on its first `run`, releases it after 2 idle minutes, and releases
+  all of them when the app is backgrounded. Never mid-run.
+- **Where vectors come from.** Photo detections: each kept box is embedded in
+  the capture screen, while the box is still known, and saved with the
+  garment. Hand-added pieces with a photo: the whole frame, in the background
+  after save. Stored in `garment_embeddings` (migration 8), keyed by
+  `EMBEDDER_ID`, cascaded on delete, restored by Undo.
+- **Not used in a screen yet.** `embedOutfit`, `tasteCentroid`, `styleScore`
+  and `updateTaste` (the API's `FashionBrain` arithmetic) are ready, but no
+  screen calls them, and seeded garments have no photos, so no vectors.
+- Re-export: `~/miniconda3/bin/python scripts/export-embedder.py`,
+  `scripts/export-text-encoder.py` and `scripts/export-stylist.py` (home miniconda, plus `transformers onnx
+  onnxruntime onnxscript`). The stylist script reads the checkpoint from the
+  sibling `WardrobeGenie-API` checkout.
+- **`clip-vision.onnx` is over GitHub's 100 MB file limit.** It needs Git LFS
+  (or another home) before it can be pushed.
+- The Android build links `onnxruntime-android:latest.integration`, i.e.
+  whatever is newest at build time. `MatMulNBits` needs a recent one; pin it
+  if a build ever regresses.
+
 ## 6. Infrastructure
 
 - **Firebase** project `wardrobegenie`, under the **second** Google account
@@ -284,10 +400,9 @@ different product surface.
   gzip and not zlib. Use
   `node -e "require('zlib').brotliDecompressSync(...)"`. The signed log URL is
   in `eas build:list --json` under `logFileUrls`.
-- **`transformers` segfaults against torch 2.10** on this machine. The export
-  was run from a venv created with `python3 -m venv --system-site-packages`
-  plus `pip install "transformers>=4.57"`. It lived in a scratch directory
-  that gets cleared, so recreate it if the model needs re-exporting.
+- **`transformers` segfaults against torch 2.10** (the `/opt/anaconda3`
+  install). Use the home miniconda (`~/miniconda3`, torch 2.13), which now
+  has `transformers`, `onnx`, `onnxruntime` and `onnxscript` installed.
 - **`console.log` from the app goes to the Metro terminal, not logcat.**
 - **`eas.json` is schema-validated** and rejects unknown keys, including
   `_comment`.

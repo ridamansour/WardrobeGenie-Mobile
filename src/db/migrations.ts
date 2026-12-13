@@ -263,6 +263,37 @@ export const MIGRATIONS: Migration[] = [
       `ALTER TABLE garments ADD COLUMN fit TEXT;`,
     ],
   },
+  {
+    version: 8,
+    name: 'garment embeddings',
+    statements: [
+      // What a piece looks like to CLIP: 512 float32s, little-endian, as the
+      // embedder returns them. A table of its own rather than a column, so
+      // listing the wardrobe never drags 2 KB per row it does not need, and
+      // so deleting a garment takes its vector with it.
+      //
+      // `model` names the graph that made the vector. Vectors from different
+      // models live in different spaces and must not be compared, so a
+      // re-export can find and replace the old ones instead of mixing them.
+      `CREATE TABLE IF NOT EXISTS garment_embeddings (
+        garment_id TEXT PRIMARY KEY NOT NULL REFERENCES garments (id) ON DELETE CASCADE,
+        model      TEXT NOT NULL,
+        vector     BLOB NOT NULL,
+        created_at TEXT NOT NULL
+      );`,
+    ],
+  },
+  {
+    version: 9,
+    name: 'history remembers its pieces',
+    statements: [
+      // A history row found its pieces only through a saved outfit, so a
+      // suggestion that was shown and never saved had nothing to draw. Now it
+      // keeps the garment ids it was made of (JSON, like the other lists);
+      // the saved outfit still wins when there is one.
+      `ALTER TABLE outfit_history ADD COLUMN garment_ids TEXT NOT NULL DEFAULT '[]';`,
+    ],
+  },
 ];
 
 /** The version the code expects. Derived, so it can never drift. */

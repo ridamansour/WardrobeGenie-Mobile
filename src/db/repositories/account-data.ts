@@ -23,6 +23,7 @@ const USER_TABLES = [
   'boards',
   'plans',
   'wear_log',
+  'garment_embeddings',
   'garments',
   'style_twins',
 ] as const;
@@ -38,7 +39,10 @@ export async function exportAllData(): Promise<DataExport> {
   const db = await getDatabase();
   const tables = {} as DataExport['tables'];
   for (const table of USER_TABLES) {
-    tables[table] = await db.getAllAsync(`SELECT * FROM ${table};`);
+    // Vectors are derived from the photos, which are not exported either, and
+    // a BLOB has no JSON form; the export says which pieces had one.
+    const columns = table === 'garment_embeddings' ? 'garment_id, model, created_at' : '*';
+    tables[table] = await db.getAllAsync(`SELECT ${columns} FROM ${table};`);
   }
   return { app: 'WardrobeGenie', exportedAt: new Date().toISOString(), tables };
 }

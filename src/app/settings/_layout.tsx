@@ -41,6 +41,7 @@ export default function SettingsLayout() {
       <Stack.Screen name="ads" options={{ title: t('settingsHub.ads') }} />
       <Stack.Screen name="help" options={{ title: t('settingsHub.help') }} />
       <Stack.Screen name="about" options={{ title: t('settingsHub.about') }} />
+      <Stack.Screen name="models" options={{ title: t('models.title') }} />
     </Stack>
   );
 }

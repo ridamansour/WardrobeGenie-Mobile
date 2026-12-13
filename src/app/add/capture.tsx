@@ -20,7 +20,8 @@ import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button, Card, EmptyState, Icon, Screen, Text } from '@/components/ui';
-import { detectGarments, detectorStatus } from '@/services/detection';
+import { detectGarments, detectorStatus, withCrops } from '@/services/detection';
+import { withEmbeddings } from '@/services/embedding';
 import { foundFromDetection, useAddStore, useShots, type Shot } from '@/store/add-store';
 import { showToast } from '@/store/toast-store';
 import { useTheme } from '@/theme';
@@ -54,7 +55,10 @@ export default function CaptureScreen() {
       setShotStatus(shot.id, 'reading');
       setReading(true);
       try {
-        const { garments } = await detectGarments(shot.uri);
+        const { garments: found } = await detectGarments(shot.uri);
+        // Each piece's crop is described for the stylist while the photo is
+        // still to hand: once saved, only the whole shot is kept, not the box.
+        const garments = await withEmbeddings(shot.uri, await withCrops(shot.uri, found));
         addFound(garments.map((garment) => foundFromDetection(shot.id, garment)));
         setShotStatus(shot.id, 'read', garments.length);
       } catch (error) {

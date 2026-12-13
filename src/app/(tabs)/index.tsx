@@ -10,13 +10,13 @@
  * component, so wandering into Clothes to look at a jacket and coming back
  * leaves the request exactly as you left it.
  *
- * The search itself needs the recommendation service, which is not connected
- * yet (`src/services/api`); every other part of the screen is reading real
- * rows out of SQLite.
+ * "Find outfits" runs on the phone (services/recommend, shown on /results);
+ * "Check my outfit" still needs the service. Every other part of the screen
+ * reads real rows out of SQLite.
  */
 
 import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -28,6 +28,8 @@ import { useDisplayName } from '@/features/profile/useDisplayName';
 import { daysAgo } from '@/lib/dates';
 import { usePlannedPieces, usePlans, useStyleTwins } from '@/store/home-store';
 import { useSessionStore } from '@/store/session-store';
+import { useWeatherStore } from '@/store/weather-store';
+import { useWeatherText } from '@/features/weather/useWeatherText';
 import { useToastStore } from '@/store/toast-store';
 import { useGarments } from '@/store/wardrobe-store';
 import { useTheme } from '@/theme';
@@ -60,6 +62,14 @@ export default function GenieScreen() {
   const setDescription = useSessionStore((state) => state.setDescription);
   const setPlanId = useSessionStore((state) => state.setPlanId);
 
+  const weather = useWeatherText();
+  const loadWeather = useWeatherStore((state) => state.load);
+  // Opening Genie is the one moment the location prompt may appear: the
+  // weather line is right here to explain it.
+  useEffect(() => {
+    void loadWeather(true);
+  }, [loadWeather]);
+
   // Recomputed only when the name or the hour changes.
   const greeting = useMemo(() => {
     const key = greetingKey(new Date().getHours());
@@ -83,7 +93,7 @@ export default function GenieScreen() {
   const notConnected = () =>
     showToast({
       message: t('genie.findOutfits'),
-      detail: 'The recommendation service is not connected yet.',
+      detail: t('common.serviceNotConnected'),
     });
 
   return (
@@ -119,8 +129,10 @@ export default function GenieScreen() {
         occasion={occasion}
         onSelectOccasion={setOccasion}
         plannedPieces={plannedPieces}
-        weatherSummary={t('genie.weatherSunny', { temp: 24 })}
-        onFind={notConnected}
+        weatherLine={weather.line}
+        hasWeather={weather.hasWeather}
+        onWeatherPress={weather.fixInSettings ? () => router.push('/settings/privacy') : undefined}
+        onFind={() => router.push('/results')}
         onOpenPlannedOutfit={() => {
           const outfitId = plans.find((plan) => plan.id === planId)?.outfitId;
           if (outfitId) router.push(`/outfit/${outfitId}`);

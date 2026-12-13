@@ -446,7 +446,16 @@ export async function removeOutfit(id: string): Promise<void> {
  * Both halves happen together: a wear count that moved without a history row
  * would leave the History tab disagreeing with the Outfits list.
  */
-export async function markOutfitWorn(id: string, day: string = today()): Promise<void> {
+/**
+ * @param logHistory false when the caller already has a history row for this
+ *   wearing — a suggestion on the Results screen moves its own "shown" row to
+ *   "worn" rather than leaving two rows for one decision.
+ */
+export async function markOutfitWorn(
+  id: string,
+  day: string = today(),
+  logHistory = true,
+): Promise<void> {
   const db = await getDatabase();
   const now = nowInstant();
 
@@ -464,7 +473,7 @@ export async function markOutfitWorn(id: string, day: string = today()): Promise
         WHERE o.id = ?;`,
       [id],
     );
-    if (!outfit) return;
+    if (!outfit || !logHistory) return;
 
     await db.runAsync(
       `INSERT INTO outfit_history
@@ -500,9 +509,51 @@ export async function listOutfitHistory(
 
   const pieces = await piecesFor([...new Set(outfitIds)]);
 
+  // Rows with no saved outfit draw from the garments they remember.
+  const loose = rows
+    .filter((row) => row.outfit_id === null)
+    .flatMap((row) => parseIds(row.garment_ids));
+  const garmentPieces = await piecesForGarments([...new Set(loose)]);
+
   return rows.map((row) =>
-    rowToOutfitHistory(row, row.outfit_id ? (pieces.get(row.outfit_id) ?? []) : []),
+    rowToOutfitHistory(
+      row,
+      row.outfit_id
+        ? (pieces.get(row.outfit_id) ?? [])
+        : parseIds(row.garment_ids)
+            .map((id) => garmentPieces.get(id))
+            .filter((piece): piece is OutfitPiece => piece !== undefined),
+    ),
   );
+}
+
+function parseIds(json: string | null | undefined): string[] {
+  try {
+    const value: unknown = JSON.parse(json ?? '[]');
+    return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Thumbnail fields for garments by id; deleted garments are simply absent. */
+async function piecesForGarments(ids: string[]): Promise<Map<string, OutfitPiece>> {
+  const found = new Map<string, OutfitPiece>();
+  if (ids.length === 0) return found;
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<{ id: string; name: string; type: string; primary_color: string | null }>(
+    `SELECT id, name, type, primary_color FROM garments WHERE id IN (${ids.map(() => '?').join(', ')});`,
+    ids,
+  );
+  for (const row of rows) {
+    found.set(row.id, {
+      id: row.id,
+      name: row.name,
+      type: row.type as OutfitPiece['type'],
+      primaryColor: row.primary_color,
+    });
+  }
+  return found;
 }
 
 /** How many history rows exist. Used to decide whether seeding has run. */
@@ -530,25 +581,46 @@ export type OutfitHistoryDraft = {
   context: string;
   state: OutfitState;
   happenedOn: string;
+  /** The pieces, for a row that may never point at a saved outfit. */
+  garmentIds?: string[];
 };
 
-/** Inserts a history row. */
-export async function createOutfitHistory(draft: OutfitHistoryDraft): Promise<void> {
+/** Inserts a history row and returns its id. */
+export async function createOutfitHistory(draft: OutfitHistoryDraft): Promise<string> {
   const db = await getDatabase();
+  const id = createId('hst');
   await db.runAsync(
     `INSERT INTO outfit_history
-       (id, outfit_id, name, context, state, happened_on, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?);`,
+       (id, outfit_id, name, context, state, happened_on, created_at, garment_ids)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
     [
-      createId('hst'),
+      id,
       draft.outfitId ?? null,
       draft.name,
       draft.context,
       draft.state,
       draft.happenedOn,
       nowInstant(),
+      JSON.stringify(draft.garmentIds ?? []),
     ],
   );
+  return id;
+}
+
+/**
+ * Moves a suggestion along: saved, worn, not for me — or back to shown for
+ * Undo. `outfitId` is what it was saved as, or null to unlink it.
+ */
+export async function updateOutfitHistory(
+  id: string,
+  change: { state: OutfitState; outfitId: string | null },
+): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync(`UPDATE outfit_history SET state = ?, outfit_id = ? WHERE id = ?;`, [
+    change.state,
+    change.outfitId,
+    id,
+  ]);
 }
 
 /** Removes every history row. Saved outfits are untouched. */

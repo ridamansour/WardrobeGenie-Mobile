@@ -79,7 +79,19 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
             onLongPress={onLongPress}
             style={styles.tab}
           >
-            <View style={[styles.iconPill, focused && { backgroundColor: colors.accentSoft }]}>
+            <View style={styles.iconPill}>
+              {/* The pill is its own view, mounted when the tab becomes active,
+                  rather than a background colour switched on an existing view:
+                  Android dropped the corner radius when the colour was added
+                  later, so after a tab change the pill came back as a square.
+                  A freshly mounted view always gets its radius, as the tab
+                  focused at launch did. */}
+              {focused ? (
+                <View
+                  pointerEvents="none"
+                  style={[styles.pill, { backgroundColor: colors.accentSoft }]}
+                />
+              ) : null}
               <Icon
                 name={TAB_ICONS[route.name] ?? 'genie'}
                 color={focused ? colors.onAccentSoft : colors.inkMuted}
@@ -116,10 +128,18 @@ const styles = StyleSheet.create({
   iconPill: {
     width: 52,
     height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pill: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     // Exactly half the height rather than `radius.pill`: Android drew the
     // 999 radius as a square on the tab that is focused at launch.
     borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
+    overflow: 'hidden',
   },
 });

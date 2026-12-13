@@ -50,8 +50,12 @@ export type ComingUpCardProps = {
   onSelectOccasion: (occasion: OccasionId | null) => void;
   /** Pieces of the settled look, for the "Already planned" row. */
   plannedPieces: OutfitPiece[];
-  /** Short weather line, e.g. "Sunny, 24°C". */
-  weatherSummary: string;
+  /** The whole weather line: "Sunny, 24°C · we'll pick for the weather". */
+  weatherLine: string;
+  /** False when there is no weather to show, e.g. location is off. */
+  hasWeather: boolean;
+  /** Where to go to turn the weather on, when it is off. */
+  onWeatherPress?: () => void;
   onFind: () => void;
   onOpenPlannedOutfit: () => void;
   onSeeAllPlans: () => void;
@@ -68,7 +72,9 @@ export function ComingUpCard({
   occasion,
   onSelectOccasion,
   plannedPieces,
-  weatherSummary,
+  weatherLine,
+  hasWeather,
+  onWeatherPress,
   onFind,
   onOpenPlannedOutfit,
   onSeeAllPlans,
@@ -322,12 +328,17 @@ export function ComingUpCard({
         </View>
       ) : null}
 
-      <View style={styles.weatherRow}>
-        <Icon name="sun" size={18} color={colors.accentDeep} />
+      <Pressable
+        accessibilityRole={onWeatherPress ? 'button' : 'text'}
+        disabled={!onWeatherPress}
+        onPress={onWeatherPress}
+        style={styles.weatherRow}
+      >
+        <Icon name={hasWeather ? 'sun' : 'location'} size={18} color={colors.accentDeep} />
         <Text variant="caption" tone="muted" style={styles.flex}>
-          {t('genie.weather', { summary: weatherSummary })}
+          {weatherLine}
         </Text>
-      </View>
+      </Pressable>
 
       {hasRequest ? (
         <Button

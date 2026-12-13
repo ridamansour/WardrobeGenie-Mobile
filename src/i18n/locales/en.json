@@ -1369,10 +1369,10 @@
   "about": {
     "tagline": "Outfits from the clothes you already own.",
     "version": "Version",
-    "detector": "Clothing detection",
-    "detectorBody": "YOLOS model trained on Fashionpedia (MIT licence), running on this phone",
     "yourData": "Your data",
-    "dataBody": "Your clothes, photos, outfits and history are stored on this phone. Only your wishlist and account are kept online, in your own private space."
+    "dataBody": "Your clothes, photos, outfits and history are stored on this phone. Only your wishlist and account are kept online, in your own private space.",
+    "models": "On-device models",
+    "modelsBody": "Clothing detection, garment description, search understanding and the stylist, all running on this phone"
   },
   "accountPage": {
     "intro": "How you sign in and how we reach you.",
@@ -1496,5 +1496,126 @@
     "slot_shoes": "Shoes",
     "slot_outer": "Outerwear",
     "slot_extra": "Accessory"
+  },
+  "models": {
+    "title": "On-device models",
+    "intro": "Everything below runs on this phone. Nothing is loaded until it is needed, and each model is released again after two idle minutes or when the app goes to the background.",
+    "detector": {
+      "name": "Clothing detection",
+      "what": "Finds garments and their details in a photo",
+      "source": "YOLOS trained on Fashionpedia · MIT licence · 57 MB"
+    },
+    "embedder": {
+      "name": "Garment description",
+      "what": "Describes each piece as 512 numbers",
+      "source": "CLIP ViT-B/32 by OpenAI · MIT licence · 108 MB"
+    },
+    "textEncoder": {
+      "name": "Search understanding",
+      "what": "Puts a typed request in the same space as your clothes",
+      "source": "CLIP ViT-B/32 text encoder by OpenAI · MIT licence · 71 MB"
+    },
+    "stylist": {
+      "name": "Stylist",
+      "what": "Reads a whole outfit as one look",
+      "source": "WardrobeGenie set transformer · 14 MB"
+    },
+    "status": "Status",
+    "ready": "Ready",
+    "noRuntime": "Needs the full app, not Expo Go",
+    "loadFailed": "Would not load",
+    "memory": "In memory",
+    "loaded": "Loaded",
+    "notLoaded": "Not loaded",
+    "passed": "Self-test passed",
+    "failed": "Self-test failed",
+    "cosine": "Matches the reference: {{value}}",
+    "ms_one": "{{count}} ms",
+    "ms_other": "{{count}} ms",
+    "embeddedCount_one": "{{count}} piece in your wardrobe has a description.",
+    "embeddedCount_other": "{{count}} pieces in your wardrobe have a description.",
+    "testExplain": "The self-test runs each model on a fixed input and compares the answer with the one the model gave when it was exported. 1.0000 is identical.",
+    "runTests": "Run self-test"
+  },
+  "results": {
+    "failed": "Genie could not put looks together",
+    "loadingTitle": "Putting looks together",
+    "loadingBody": "Reading your clothes and scoring each combination on this phone.",
+    "title_one": "{{count}} outfit for you",
+    "title_other": "{{count}} outfits for you",
+    "change": "Change",
+    "again": "Show different outfits",
+    "lookName": "Built around your {{lead}}",
+    "pieces_one": "{{count}} piece",
+    "pieces_other": "{{count}} pieces",
+    "match": "match",
+    "matchLabel": "{{value}}% match",
+    "metric": {
+      "style": "Your style",
+      "request": "Fits the ask",
+      "colours": "Colours"
+    },
+    "reason": {
+      "style": "Close to outfits you have saved and worn.",
+      "colours": "The colours sit well together.",
+      "request": "These pieces read closest to “{{request}}”."
+    },
+    "wear": "Wear this today",
+    "save": "Save",
+    "skip": "Not for me",
+    "worn": "Good choice. Logged in Outfits as worn today.",
+    "saved": "Saved to Outfits.",
+    "describedOnly_one": "{{count}} piece has no photo yet, so Genie read it from its description. Add a photo for better picks.",
+    "describedOnly_other": "{{count}} pieces have no photo yet, so Genie read them from their description. Add photos for better picks.",
+    "noTaste": "Save or wear a few outfits and Genie will start matching your style too.",
+    "empty": {
+      "noModels": {
+        "title": "Genie needs the full app",
+        "body": "Finding outfits runs on this phone and needs the development or store build, not Expo Go."
+      },
+      "notEnoughClothes": {
+        "title": "Not enough to make an outfit",
+        "body": "Genie needs at least a top and a bottom, or a dress, that are not in the wash."
+      },
+      "emptyRequest": {
+        "title": "Say what it is for",
+        "body": "Pick a plan or an occasion, or describe the day, and Genie will find outfits for it."
+      }
+    },
+    "open": "Open {{name}}",
+    "skipped": "Hidden. Genie will show fewer like this."
+  },
+  "look": {
+    "for": "For {{request}}",
+    "basis": "Worked out on this phone from your saved outfits, your request and the colours.",
+    "missingTitle": "This look is no longer here",
+    "missingBody": "Search again from Genie to see new looks.",
+    "note": {
+      "style": "How close the stylist model puts this look to outfits you saved and wore.",
+      "request": "How closely CLIP reads these pieces as an answer to “{{request}}”.",
+      "colours": "How well the main colours sit together, by the same measure as the WardrobeGenie API."
+    }
+  },
+  "weather": {
+    "short": "{{condition}}, {{temp}}°C",
+    "line": "{{summary}} · high {{high}}°, low {{low}}° · we'll pick for the weather",
+    "loading": "Reading today's weather…",
+    "condition": {
+      "clear": "Clear",
+      "partlyCloudy": "Partly cloudy",
+      "cloudy": "Cloudy",
+      "fog": "Foggy",
+      "drizzle": "Drizzle",
+      "rain": "Rain",
+      "snow": "Snow",
+      "thunder": "Thunderstorms"
+    },
+    "unavailable": {
+      "locationOff": "Location is off, so outfits ignore the weather. Tap to change.",
+      "noPermission": "Allow location to pick for today's weather. Tap to change.",
+      "noPosition": "Couldn't find where you are, so outfits ignore the weather.",
+      "network": "Couldn't reach the weather service, so outfits ignore the weather."
+    },
+    "source": "Weather by Open-Meteo"
   }
 }

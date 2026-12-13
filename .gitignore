@@ -41,3 +41,9 @@ example
 # generated native folders
 /ios
 /android
+
+# On-device models built by scripts/export-*.py; too large for git (clip-vision is over GitHub's 100 MB limit).
+# A fresh checkout regenerates them with the export scripts before bundling.
+assets/models/clip-vision.onnx
+assets/models/clip-text.onnx
+assets/models/stylist.onnx

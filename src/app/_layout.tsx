@@ -101,6 +101,8 @@ function AppShell() {
         <Stack.Screen name="select" options={{ presentation: 'card' }} />
         <Stack.Screen name="style-item" options={{ presentation: 'card' }} />
         <Stack.Screen name="plan" options={{ presentation: 'card' }} />
+        <Stack.Screen name="results" options={{ presentation: 'card' }} />
+        <Stack.Screen name="look" options={{ presentation: 'card' }} />
       </Stack>
       {/* Outside the Stack, so a toast survives navigating away. */}
       <ToastHost />

@@ -93,7 +93,8 @@ type OutfitsState = {
   /** Saves a new outfit built from the user's own pieces. */
   saveNewOutfit: (name: string, garmentIds: string[]) => Promise<Outfit>;
 
-  wearOutfit: (id: string) => Promise<void>;
+  /** `logHistory: false` when the caller keeps its own history row. */
+  wearOutfit: (id: string, logHistory?: boolean) => Promise<void>;
   putOnBoard: (id: string, boardId: string | null) => Promise<void>;
   unsaveOutfit: (id: string) => Promise<void>;
   /** Settles a plan with an outfit, and refreshes the Genie tab's copy of it. */
@@ -258,8 +259,8 @@ export const useOutfitsStore = create<OutfitsState>()((set, get) => ({
     return outfit;
   },
 
-  wearOutfit: async (id) => {
-    await markOutfitWorn(id);
+  wearOutfit: async (id, logHistory = true) => {
+    await markOutfitWorn(id, undefined, logHistory);
     set({ outfits: await listOutfits(get().query) });
     // Wearing something writes a history row, so a History list already read
     // is now out of date.

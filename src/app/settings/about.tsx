@@ -5,15 +5,17 @@
  */
 
 import Constants from 'expo-constants';
+import { useRouter } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Card, ListGroup, ListRow, Screen, Text } from '@/components/ui';
-import { SettingsGroup } from '@/features/settings/SettingsBlocks';
+import { Chevron, SettingsGroup } from '@/features/settings/SettingsBlocks';
 import { spacing } from '@/theme/tokens';
 
 export default function AboutScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const version = Constants.expoConfig?.version ?? '—';
 
   return (
@@ -28,7 +30,12 @@ export default function AboutScreen() {
       <SettingsGroup>
         <ListGroup>
           <ListRow title={t('about.version')} value={version} />
-          <ListRow title={t('about.detector')} subtitle={t('about.detectorBody')} />
+          <ListRow
+            title={t('about.models')}
+            subtitle={t('about.modelsBody')}
+            trailing={<Chevron />}
+            onPress={() => router.push('/settings/models')}
+          />
         </ListGroup>
       </SettingsGroup>
 

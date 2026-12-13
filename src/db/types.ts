@@ -82,6 +82,19 @@ export type GarmentDraft = {
   warmth?: number;
   imageUri?: string | null;
   isFavourite?: boolean;
+  /**
+   * What the piece looks like to CLIP, when it came from a photo the
+   * embedder could read. Stored in its own table, not on the garment.
+   */
+  embedding?: StoredEmbedding | null;
+};
+
+/** A garment's CLIP vector, and the graph that made it. */
+export type StoredEmbedding = {
+  /** See `EMBEDDER_ID` in services/embedding. */
+  model: string;
+  /** 512 float32s, unit length. */
+  vector: Float32Array;
 };
 
 /** Fields an edit may change. Everything is optional — edits are partial. */
@@ -388,6 +401,7 @@ export type OutfitHistoryRow = {
   context: string;
   state: string;
   happened_on: string;
+  garment_ids: string;
   created_at: string;
 };
 

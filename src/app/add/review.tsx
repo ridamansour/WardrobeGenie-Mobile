@@ -31,6 +31,8 @@ import {
 } from '@/components/ui';
 import { ALL_TYPES, CATEGORY_OF_TYPE, tKey } from '@/constants/taxonomy';
 import type { GarmentDraft } from '@/db/types';
+import { keepCrop } from '@/services/detection';
+import { EMBEDDER_ID } from '@/services/embedding';
 import { useAddStore, useFound, useShots, type Found } from '@/store/add-store';
 import { showToast } from '@/store/toast-store';
 import { useWardrobeStore } from '@/store/wardrobe-store';
@@ -135,13 +137,20 @@ export default function ReviewScreen() {
           if (keeping.length === 0 || saving) return;
           setSaving(true);
 
-          const drafts: GarmentDraft[] = keeping.map((item) => ({
+          // Each piece keeps its own crop as its photo; the whole shot only
+          // when no crop could be made.
+          const photos = await Promise.all(keeping.map((item) => keepCrop(item.detection?.cropUri)));
+
+          const drafts: GarmentDraft[] = keeping.map((item, index) => ({
             name: t(tKey.type(item.type)),
             category: CATEGORY_OF_TYPE[item.type],
             type: item.type,
             primaryColor: item.primaryColor,
             parts: item.parts,
-            imageUri: shots.find((shot) => shot.id === item.shotId)?.uri ?? null,
+            imageUri: photos[index] ?? shots.find((shot) => shot.id === item.shotId)?.uri ?? null,
+            embedding: item.detection?.embedding
+              ? { model: EMBEDDER_ID, vector: item.detection.embedding }
+              : null,
           }));
 
           const saved = await Promise.all(drafts.map((draft) => addGarment(draft)));
@@ -212,9 +221,11 @@ function FoundRow({ item }: { item: Found }) {
           {item.keep ? <Icon name="check" size={16} color={colors.onAccent} /> : null}
         </Pressable>
 
-        {shot ? (
+        {item.detection?.cropUri || shot ? (
           <Image
-            source={{ uri: shot.uri }}
+            // The garment itself, cut out of the photo, not the whole photo.
+            source={{ uri: item.detection?.cropUri ?? shot?.uri }}
+            resizeMode="contain"
             accessibilityIgnoresInvertColors
             style={[styles.thumb, { borderRadius: radius.xs, backgroundColor: colors.surfaceSunken }]}
           />
@@ -280,7 +291,7 @@ const styles = StyleSheet.create({
   row: { gap: spacing.sm },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   check: { width: 26, height: 26, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  thumb: { width: 44, height: 44 },
+  thumb: { width: 56, height: 56 },
   glyph: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   rowText: { flex: 1, minWidth: 0, gap: spacing.xxs },
   name: { fontSize: 15 },
