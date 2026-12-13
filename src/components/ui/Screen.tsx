@@ -23,6 +23,9 @@ export type ScreenProps = {
   withTabBar?: boolean;
   /** Extra bottom room for a pinned primary action. */
   footerHeight?: number;
+  /** Sits below a navigator header, which already clears the status bar —
+   *  so the top inset must not be added a second time. */
+  underHeader?: boolean;
   style?: ViewStyle;
   contentStyle?: ViewStyle;
 };
@@ -33,6 +36,7 @@ export function Screen({
   bleed = false,
   withTabBar = false,
   footerHeight = 0,
+  underHeader = false,
   style,
   contentStyle,
 }: ScreenProps) {
@@ -44,7 +48,7 @@ export function Screen({
     // The status bar is drawn over the page, so content must start below it.
     // The prototype's 56dp head gap is measured from the top of a frame that
     // has no status bar, which is the inset plus a small breathing space.
-    paddingTop: insets.top + spacing.sm,
+    paddingTop: (underHeader ? 0 : insets.top) + spacing.sm,
     paddingBottom:
       (withTabBar ? TAB_BAR_HEIGHT + insets.bottom : insets.bottom) + footerHeight + spacing.lg,
   };

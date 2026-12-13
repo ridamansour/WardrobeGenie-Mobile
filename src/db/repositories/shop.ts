@@ -57,6 +57,13 @@ export async function listShopItems(query: ShopQuery = {}): Promise<ShopItem[]> 
   return rows.map(rowToShopItem);
 }
 
+/** One catalogue piece, or null when it is no longer in the catalogue. */
+export async function getShopItem(id: string): Promise<ShopItem | null> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<ShopItemRow>(`SELECT * FROM shop_items WHERE id = ?;`, [id]);
+  return row ? rowToShopItem(row) : null;
+}
+
 /** How many catalogue rows exist. Used to decide whether seeding has run. */
 export async function countShopItems(): Promise<number> {
   const db = await getDatabase();

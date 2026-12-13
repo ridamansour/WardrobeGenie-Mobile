@@ -168,19 +168,65 @@ export type PlanRow = {
   updated_at: string;
 };
 
+/**
+ * Where a twin stands with the user.
+ *
+ * `request` is someone who asked to connect and is waiting for an answer;
+ * `requested` is the reverse. `blocked` hides them everywhere until the user
+ * unblocks them in Settings › Privacy. `declined` is kept rather than deleted so that
+ * "Not now" can be undone and the person is not suggested again.
+ */
+export type TwinRelation =
+  | 'friend'
+  | 'request'
+  | 'requested'
+  | 'suggested'
+  | 'declined'
+  | 'blocked';
+
+export const TWIN_RELATIONS: readonly TwinRelation[] = [
+  'friend',
+  'request',
+  'requested',
+  'suggested',
+  'declined',
+  'blocked',
+];
+
 /** Someone whose wardrobe overlaps the user's. Computed elsewhere, read here. */
 export type StyleTwin = {
   id: string;
   name: string;
+  /** "@lina.h", or null when they have no public handle. */
+  handle: string | null;
+  relation: TwinRelation;
   /** 0–100. */
   matchPercent: number;
+  /** The parts of the match, each 0–100, or null when not supplied. */
+  stylePercent: number | null;
+  colourPercent: number | null;
+  fitPercent: number | null;
+  /** What the two wardrobes have in common, as short phrases. */
+  traits: string[];
+  /** The main way they differ, in a sentence. */
+  difference: string | null;
+  /** How many outfits they share with the user. */
+  sharedOutfits: number;
   createdAt: InstantString;
 };
 
 export type StyleTwinRow = {
   id: string;
   name: string;
+  handle: string | null;
+  relation: string;
   match_percent: number;
+  style_percent: number | null;
+  colour_percent: number | null;
+  fit_percent: number | null;
+  traits: string;
+  difference: string | null;
+  shared_outfits: number;
   created_at: string;
 };
 

@@ -10,6 +10,10 @@
  * The button's own label says why it is unavailable ("Type a name", "Choose
  * another name") instead of greying out silently, so the reason is never
  * something the user has to guess.
+ *
+ * Given a `board`, the same sheet renames it: the field starts on the current
+ * name, the board's own name does not count as taken, and the suggestions are
+ * left out — someone renaming already knows roughly what they want.
  */
 
 import { useState } from 'react';
@@ -26,33 +30,48 @@ const IDEAS = ['boardDateNight', 'boardTravel', 'boardEid', 'boardInterviews'] a
 export type NewBoardSheetProps = {
   visible: boolean;
   boards: Board[];
+  /** The board being renamed. Omitted when creating one. */
+  board?: Board | null;
   onClose: () => void;
-  /** Resolves false when the name is already taken. */
+  /** Creates or renames. Resolves false when the name is already taken. */
   onCreate: (name: string) => Promise<boolean>;
 };
 
-export function NewBoardSheet({ visible, boards, onClose, onCreate }: NewBoardSheetProps) {
+export function NewBoardSheet({
+  visible,
+  boards,
+  board = null,
+  onClose,
+  onCreate,
+}: NewBoardSheetProps) {
   const { t } = useTranslation();
 
   // Each opening starts clean, which the caller arranges by keying this
   // component on whether it is open: a name left over from last time would be
   // mistaken for one the user just typed, and resetting it in an effect would
   // mean an extra render every time the sheet appears.
-  const [name, setName] = useState('');
+  const [name, setName] = useState(board?.name ?? '');
   const [busy, setBusy] = useState(false);
 
   const trimmed = name.trim();
   const taken = boards.some(
-    (board) => board.name.toLowerCase() === trimmed.toLowerCase(),
+    (other) => other.id !== board?.id && other.name.toLowerCase() === trimmed.toLowerCase(),
   );
-  const ok = trimmed.length > 0 && !taken;
+  const unchanged = board !== null && trimmed === board.name;
+  const ok = trimmed.length > 0 && !taken && !unchanged;
 
-  const ideas = IDEAS.map((key) => t(`outfits.${key}`)).filter(
-    (idea) => !boards.some((board) => board.name.toLowerCase() === idea.toLowerCase()),
-  );
+  const ideas = board
+    ? []
+    : IDEAS.map((key) => t(`outfits.${key}`)).filter(
+        (idea) => !boards.some((other) => other.name.toLowerCase() === idea.toLowerCase()),
+      );
 
   const label = ok
-    ? t('outfits.createBoard')
+    ? board
+      ? t('outfits.saveBoardName')
+      : t('outfits.createBoard')
+    : unchanged
+      ? t('outfits.typeANewName')
     : trimmed.length === 0
       ? t('outfits.typeAName')
       : t('outfits.chooseAnotherName');
@@ -61,7 +80,7 @@ export function NewBoardSheet({ visible, boards, onClose, onCreate }: NewBoardSh
     <Sheet
       visible={visible}
       onClose={onClose}
-      title={t('outfits.newBoard')}
+      title={board ? t('outfits.renameBoard') : t('outfits.newBoard')}
       footer={
         <Button
           label={label}

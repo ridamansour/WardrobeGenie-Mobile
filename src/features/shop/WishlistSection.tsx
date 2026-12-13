@@ -10,12 +10,20 @@
 import { Linking, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Card, Chip, ListGroup, ListRow, SectionHeader } from '@/components/ui';
+import { Button, Card, Chip, ListGroup, ListRow, SectionHeader } from '@/components/ui';
 import { useWishlistItems, useWishlistStatus, useWishlistStore } from '@/store/wishlist-store';
 import { spacing } from '@/theme/tokens';
 import type { WishlistItem } from '@/services/firebase/wishlist';
 
-export function WishlistSection() {
+/** How many saved pieces the Shop tab shows before "See all". */
+const PREVIEW_COUNT = 3;
+
+export type WishlistSectionProps = {
+  /** Opens the full wishlist page. */
+  onSeeAll: () => void;
+};
+
+export function WishlistSection({ onSeeAll }: WishlistSectionProps) {
   const { t } = useTranslation();
   const status = useWishlistStatus();
   const items = useWishlistItems();
@@ -68,10 +76,23 @@ export function WishlistSection() {
 
       {items.length > 0 ? (
         <ListGroup>
-          {items.map((item) => (
+          {items.slice(0, PREVIEW_COUNT).map((item) => (
             <WishlistRow key={item.id} item={item} />
           ))}
         </ListGroup>
+      ) : null}
+
+      {items.length > 0 ? (
+        <Button
+          variant="secondary"
+          fullWidth
+          label={
+            items.length > PREVIEW_COUNT
+              ? t('shop.seeWholeWishlist', { count: items.length })
+              : t('shop.manageWishlist')
+          }
+          onPress={onSeeAll}
+        />
       ) : null}
     </View>
   );

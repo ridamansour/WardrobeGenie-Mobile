@@ -223,15 +223,34 @@ up):
 
 **Local, no service needed:**
 
-- **Shop item** detail, and a full **Wishlist** page (a section exists on
-  Shop).
-- **Style twins** and **Twin profile** — the Genie card goes nowhere.
-- **Board rename and delete** — the repository methods exist, the UI does not.
 - **Outfits**: share, add-event, calendar connect.
-- **Settings**: only `general` and `account` of about twelve prototype screens.
 - **Welcome / onboarding**, **Style quiz**.
 - Genie's "Pick up where you left off"; Profile's "Favourite looks" and
   "Opinions from friends".
+
+**Built since, verified on the device** (13 December 2026, later the same
+day): Shop item detail (`/shop/[id]`), the Wishlist page (`/shop/wishlist`),
+Style twins and Twin profile (`/twins`, `/twins/[id]`), and board rename and
+delete with undo. Each leaves out what only the service could supply — the
+score breakdown, sizes and stock, distance and price alerts, @handle search,
+share links, a twin's own boards — rather than drawing numbers nobody
+computed. Migration 5 gave `style_twins` a relation and a profile; the seed
+fills in twins seeded before it, matching on name. Saving to the wishlist and
+the Wishlist page with entries were only checked signed out, since the phone
+had no session at the time.
+
+**Settings, all pages built** (same day, typechecked and linted, not yet
+checked on the device): Personal details & sizes, Plan & payments, Outfit
+rules, Try-on, Notifications, Usage & limits, Security & login, Privacy,
+History & data, Ad controls, Help & FAQ, About. These act today: the try-on
+photo (copied into the app's documents folder), location off (never read),
+history retention (pruned on change and at launch), clear history, export
+(JSON through the share sheet), delete everything (SQLite, photos, settings,
+wishlist, Firebase account — and the demo seeder will not refill it), email
+verification and password-reset links, and hiding a store's sponsored pieces
+in Shop. Notifications, sizes, rules and ad personalisation are stored for the
+service and say so. Plan has no payment provider and never asks for a card.
+`SEARCHES_USED_TODAY` in `features/plan/limits.ts` is still a stand-in.
 
 **Probably out of scope:** the `Store*` screens are a merchant dashboard, a
 different product surface.

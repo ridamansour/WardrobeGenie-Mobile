@@ -20,17 +20,16 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Card, Label, ListGroup, ListRow, Screen, Text, TextField } from '@/components/ui';
+import { Button, Card, Screen, Text, TextField } from '@/components/ui';
 import {
   FirebaseNotConfiguredError,
   registerWithEmail,
   signInAsGuest,
   signInWithEmail,
-  signOutUser,
 } from '@/services/firebase/auth';
 import { isFirebaseConfigured, missingConfigKeys } from '@/services/firebase/config';
+import { SignedInAccount } from '@/features/settings/SignedInAccount';
 import { useSessionStore } from '@/store/session-store';
-import { showToast } from '@/store/toast-store';
 import { spacing } from '@/theme/tokens';
 
 type Mode = 'signIn' | 'register';
@@ -52,7 +51,7 @@ export default function AccountScreen() {
 
   if (!configured) {
     return (
-      <Screen scroll contentStyle={styles.content}>
+      <Screen scroll underHeader contentStyle={styles.content}>
         <Card size="lg" style={styles.block}>
           <Text variant="bodyStrong">{t('account.notConfiguredTitle')}</Text>
           <Text variant="caption" tone="muted">
@@ -74,45 +73,7 @@ export default function AccountScreen() {
   // how a guest is told apart from an account without asking the server.
   const isGuest = userId !== null && displayName === null;
 
-  if (userId !== null) {
-    return (
-      <Screen scroll contentStyle={styles.content}>
-        <Label>{t('account.signedInAs')}</Label>
-        <ListGroup>
-          <ListRow
-            title={displayName ?? t('account.guest')}
-            value={isGuest ? t('account.guestValue') : t('account.emailAccount')}
-          />
-        </ListGroup>
-
-        {isGuest ? (
-          <Card size="lg" style={styles.block}>
-            <Text variant="bodyStrong">{t('account.keepYourWishlist')}</Text>
-            <Text variant="caption" tone="muted">
-              {t('account.guestExplain')}
-            </Text>
-          </Card>
-        ) : null}
-
-        <Text variant="caption" tone="muted">
-          {t('account.worksWithout')}
-        </Text>
-
-        <Button
-          label={t('account.signOut')}
-          variant="secondary"
-          fullWidth
-          busy={busy}
-          onPress={async () => {
-            setBusy(true);
-            await signOutUser();
-            setBusy(false);
-            showToast({ message: t('account.signedOut2'), detail: t('account.wardrobeStays') });
-          }}
-        />
-      </Screen>
-    );
-  }
+  if (userId !== null) return <SignedInAccount isGuest={isGuest} />;
 
   /** Runs one auth call, turning any failure into a line under the fields. */
   const attempt = async (run: () => Promise<unknown>) => {
@@ -133,7 +94,7 @@ export default function AccountScreen() {
   const ready = email.trim().length > 0 && password.length > 0 && (!registering || name.trim().length > 0);
 
   return (
-    <Screen scroll contentStyle={styles.content}>
+    <Screen scroll underHeader contentStyle={styles.content}>
       <Text variant="caption" tone="muted">
         {t('account.whyAnAccount')}
       </Text>

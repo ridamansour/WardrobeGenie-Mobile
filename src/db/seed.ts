@@ -51,10 +51,16 @@ import {
   createOutfitHistory,
   findOutfitIdByName,
 } from '@/db/repositories/outfits';
-import { countPlans, createPlan, createStyleTwin } from '@/db/repositories/plans';
+import { wasDataDeleted } from '@/lib/data-deleted';
+import {
+  countPlans,
+  createPlan,
+  createStyleTwin,
+  fillStyleTwinProfile,
+} from '@/db/repositories/plans';
 import { countShopItems, createShopItem } from '@/db/repositories/shop';
-import type { GarmentDraft, OutfitState, StoreKind } from '@/db/types';
-import { OUTFIT_STATES, STORE_KINDS } from '@/db/types';
+import type { GarmentDraft, OutfitState, StoreKind, TwinRelation } from '@/db/types';
+import { OUTFIT_STATES, STORE_KINDS, TWIN_RELATIONS } from '@/db/types';
 import { dayOffset } from '@/lib/dates';
 import seed from '@/data/seed.json';
 
@@ -151,6 +157,9 @@ function toDraft(entry: SeedGarment, index: number): GarmentDraft | null {
  */
 export async function seedIfEmpty(): Promise<number> {
   if (!shouldSeedOnFirstRun()) return 0;
+  // Someone who deleted their data meant it; an empty wardrobe is no longer a
+  // first run.
+  if (await wasDataDeleted()) return 0;
 
   // Each kind of seed data guards itself, so a wardrobe seeded before outfits
   // existed still gets its outfits when the app is updated, and nothing can
@@ -161,7 +170,8 @@ export async function seedIfEmpty(): Promise<number> {
   // alone, so it goes last.
   const inserted = await seedWardrobe();
   await seedBoardsAndOutfits();
-  await seedPlansAndTwins();
+  await seedPlans();
+  await seedStyleTwins();
   await seedShopCatalogue();
 
   return inserted;
@@ -307,7 +317,7 @@ async function seedOutfitHistory(): Promise<void> {
 }
 
 /**
- * Seeds the demo plans and style twins, if there are none.
+ * Seeds the demo plans, if there are none.
  *
  * Kept separate from the wardrobe so that a wardrobe added by hand still gets
  * the demo plans, and so that re-running the script cannot duplicate them.
@@ -315,7 +325,7 @@ async function seedOutfitHistory(): Promise<void> {
  * Dates are stored as offsets from today, not as fixed days: "Coming up" has
  * to still be coming up whenever the app is first opened.
  */
-async function seedPlansAndTwins(): Promise<void> {
+async function seedPlans(): Promise<void> {
   if ((await countPlans()) > 0) return;
 
   const plans = Array.isArray(seed.plans) ? seed.plans : [];
@@ -359,17 +369,63 @@ async function seedPlansAndTwins(): Promise<void> {
       isGroup: entry.isGroup === true,
     });
   }
+}
 
-  const twins = Array.isArray(seed.styleTwins) ? seed.styleTwins : [];
+/** One entry of `styleTwins` in the seed file, read as loosely as it is written. */
+type SeedTwin = {
+  name?: unknown;
+  matchPercent?: unknown;
+  handle?: unknown;
+  relation?: unknown;
+  stylePercent?: unknown;
+  colourPercent?: unknown;
+  fitPercent?: unknown;
+  traits?: unknown;
+  difference?: unknown;
+  sharedOutfits?: unknown;
+};
+
+const num = (value: unknown): number | null =>
+  typeof value === 'number' && !Number.isNaN(value) ? value : null;
+const str = (value: unknown): string | null =>
+  typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+
+/**
+ * Seeds the style twins, matching on name.
+ *
+ * Unlike the other seeders this one runs every time rather than only into an
+ * empty table: twins seeded before they had profiles get their profile filled
+ * in, and twins added to the file since get inserted. Neither step can undo
+ * an answer the user has given — see `fillStyleTwinProfile`.
+ */
+async function seedStyleTwins(): Promise<void> {
+  const twins = (Array.isArray(seed.styleTwins) ? seed.styleTwins : []) as SeedTwin[];
+
   for (const [index, entry] of twins.entries()) {
-    if (typeof entry.name !== 'string' || entry.name.trim().length === 0) {
+    const name = str(entry.name);
+    if (!name) {
       console.warn(`seed.json styleTwin ${index}: skipped, it has no name.`);
       continue;
     }
-    await createStyleTwin({
-      name: entry.name.trim(),
-      matchPercent: typeof entry.matchPercent === 'number' ? entry.matchPercent : 0,
-    });
+
+    const draft = {
+      name,
+      matchPercent: num(entry.matchPercent) ?? 0,
+      handle: str(entry.handle),
+      relation: TWIN_RELATIONS.includes(entry.relation as TwinRelation)
+        ? (entry.relation as TwinRelation)
+        : 'friend',
+      stylePercent: num(entry.stylePercent),
+      colourPercent: num(entry.colourPercent),
+      fitPercent: num(entry.fitPercent),
+      traits: Array.isArray(entry.traits)
+        ? entry.traits.filter((trait): trait is string => typeof trait === 'string')
+        : [],
+      difference: str(entry.difference),
+      sharedOutfits: num(entry.sharedOutfits) ?? 0,
+    };
+
+    if (!(await fillStyleTwinProfile(draft))) await createStyleTwin(draft);
   }
 }
 

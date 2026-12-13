@@ -15,6 +15,8 @@
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { usePreferencesStore } from '@/store/preferences-store';
+
 export type NearbyPlaceStatus =
   /** Reading the current permission, or waiting on a fix. */
   | 'checking'
@@ -50,6 +52,10 @@ function describe(address: Location.LocationGeocodedAddress | undefined): string
 
 export function useNearbyPlace(): NearbyPlace {
   const [permission, requestPermission] = Location.useForegroundPermissions();
+  // Settings › Privacy can turn location off; then the phone's position is
+  // never read, even with the permission granted, until the user asks again.
+  const allowed = usePreferencesStore((state) => state.privacy.nearbyStores);
+  const updatePreferences = usePreferencesStore((state) => state.update);
   const [lookup, setLookup] = useState<Lookup | null>(null);
 
   // Guards the automatic lookup. A ref rather than state on purpose: this must
@@ -86,25 +92,28 @@ export function useNearbyPlace(): NearbyPlace {
   // Permission already granted from a previous run: fill the name in without
   // making the user press anything.
   useEffect(() => {
-    if (permission?.granted !== true || started.current) return;
+    if (!allowed || permission?.granted !== true || started.current) return;
     started.current = true;
     void lookUp();
-  }, [permission?.granted, lookUp]);
+  }, [allowed, permission?.granted, lookUp]);
 
   const ask = useCallback(async () => {
+    // Asking is the user turning location back on.
+    if (!allowed) updatePreferences('privacy', { nearbyStores: true });
     const result = permission?.granted ? permission : await requestPermission();
     if (!result.granted) return;
     started.current = true;
     setLookup(null);
     await lookUp();
-  }, [permission, requestPermission, lookUp]);
+  }, [allowed, updatePreferences, permission, requestPermission, lookUp]);
 
   /**
    * Derived rather than stored, so it cannot disagree with the permission or
    * the lookup. "Granted but nothing back yet" is what `checking` means.
    */
-  const status: NearbyPlaceStatus =
-    permission === null
+  const status: NearbyPlaceStatus = !allowed
+    ? 'idle'
+    : permission === null
       ? 'checking'
       : !permission.granted
         ? permission.status === Location.PermissionStatus.UNDETERMINED

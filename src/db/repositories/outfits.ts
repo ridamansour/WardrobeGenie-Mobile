@@ -270,6 +270,16 @@ export async function renameBoard(id: string, name: string): Promise<boolean> {
   return true;
 }
 
+/** The outfits on a board, so deleting it can be undone. */
+export async function listOutfitIdsOnBoard(boardId: string): Promise<string[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<{ id: string }>(
+    `SELECT id FROM outfits WHERE board_id = ?;`,
+    [boardId],
+  );
+  return rows.map((row) => row.id);
+}
+
 /**
  * Deletes a board.
  *
@@ -473,4 +483,37 @@ export async function createOutfitHistory(draft: OutfitHistoryDraft): Promise<vo
       nowInstant(),
     ],
   );
+}
+
+/** Removes every history row. Saved outfits are untouched. */
+export async function clearOutfitHistory(): Promise<number> {
+  const db = await getDatabase();
+  const result = await db.runAsync(`DELETE FROM outfit_history;`);
+  return result.changes;
+}
+
+/**
+ * Removes history from before a day, for the "keep history for" setting.
+ * Returns how many rows went.
+ */
+export async function pruneOutfitHistory(beforeDay: string): Promise<number> {
+  const db = await getDatabase();
+  const result = await db.runAsync(`DELETE FROM outfit_history WHERE happened_on < ?;`, [
+    beforeDay,
+  ]);
+  return result.changes;
+}
+
+/** How many suggestions were shown, saved and worn on or after a day. */
+export async function historyCountsSince(day: string): Promise<Record<OutfitState, number>> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<{ state: string; n: number }>(
+    `SELECT state, COUNT(*) AS n FROM outfit_history WHERE happened_on >= ? GROUP BY state;`,
+    [day],
+  );
+  const counts: Record<OutfitState, number> = { shown: 0, saved: 0, worn: 0, notForMe: 0 };
+  for (const row of rows) {
+    if (row.state in counts) counts[row.state as OutfitState] = row.n;
+  }
+  return counts;
 }

@@ -23,6 +23,7 @@ import {
   type SegmentOption,
 } from '@/components/ui';
 import { AccentPicker } from '@/features/settings/AccentPicker';
+import { AccentPreview } from '@/features/settings/AccentPreview';
 import { LANGUAGE_LABELS } from '@/i18n/direction';
 import { useLanguageSync } from '@/i18n/useLanguageSync';
 import {
@@ -84,7 +85,7 @@ export default function SettingsGeneralScreen() {
   ];
 
   return (
-    <Screen scroll>
+    <Screen scroll underHeader>
       <Label style={styles.groupLabel}>{t('settingsGeneral.appearance')}</Label>
       <Card>
         <SectionHeader
@@ -102,6 +103,7 @@ export default function SettingsGeneralScreen() {
           subtitle={t('settingsGeneral.accentHint')}
         />
         <AccentPicker value={accent} onChange={setAccent} />
+        <AccentPreview />
       </Card>
 
       <ListGroup style={styles.group}>

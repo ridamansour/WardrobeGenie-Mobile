@@ -38,10 +38,7 @@ import { useToastStore } from '@/store/toast-store';
 import { useWardrobeStats, useWholeWardrobe } from '@/store/wardrobe-store';
 import { useTheme } from '@/theme';
 import { MIN_TOUCH_TARGET, radius, spacing } from '@/theme/tokens';
-
-/** Searches a free account gets each day. Mirrors the prototype's meter. */
-const FREE_SEARCHES_PER_DAY = 3;
-const SEARCHES_USED_TODAY = 1;
+import { FREE_SEARCHES_PER_DAY, SEARCHES_USED_TODAY } from '@/features/plan/limits';
 
 /** Whose eyes the screen is being drawn through. */
 type ViewerMode = 'me' | 'friend' | 'twin';
@@ -101,27 +98,37 @@ export default function ProfileScreen() {
   const notConnected = () =>
     showToast({
       message: t('common.comingSoon'),
-      detail: 'This part of the service is not connected yet.',
+      detail: t('common.serviceNotConnected'),
     });
 
   return (
     <Screen withTabBar scroll contentStyle={styles.content}>
       <View style={styles.header}>
-        <Avatar
-          name={shownName}
-          size={64}
-          background={colors.accentSoft}
-          color={colors.onAccentSoft}
-        />
+        {/* The owner's name opens their account, as it does in Settings; in a
+            friend's or twin's view it is just a name. */}
+        <Pressable
+          accessibilityRole={isOwner ? 'button' : undefined}
+          accessibilityHint={isOwner ? t('profile.openAccountHint') : undefined}
+          disabled={!isOwner}
+          onPress={() => router.push('/settings/account')}
+          style={({ pressed }) => [styles.identity, pressed && styles.pressed]}
+        >
+          <Avatar
+            name={shownName}
+            size={64}
+            background={colors.accentSoft}
+            color={colors.onAccentSoft}
+          />
 
-        <View style={styles.headerText}>
-          <Text variant="title" accessibilityRole="header" numberOfLines={1}>
-            {shownName}
-          </Text>
-          <Text variant="caption" tone="muted" numberOfLines={1}>
-            {handle}
-          </Text>
-        </View>
+          <View style={styles.headerText}>
+            <Text variant="title" accessibilityRole="header" numberOfLines={1}>
+              {shownName}
+            </Text>
+            <Text variant="caption" tone="muted" numberOfLines={1}>
+              {handle}
+            </Text>
+          </View>
+        </Pressable>
 
         {isOwner ? (
           <Pressable
@@ -176,8 +183,8 @@ export default function ProfileScreen() {
         <PeopleCard
           twins={twins}
           isOwner={isOwner}
-          onOpenTwin={notConnected}
-          onFindTwins={notConnected}
+          onOpenTwin={(twin) => router.push(`/twins/${twin.id}`)}
+          onFindTwins={() => router.push('/twins')}
           onPlanALook={notConnected}
         />
       ) : null}
@@ -234,6 +241,8 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xl,
   },
   headerText: { flex: 1, minWidth: 0, gap: spacing.xxs },
+  identity: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  pressed: { opacity: 0.7 },
   settingsButton: {
     width: MIN_TOUCH_TARGET,
     height: MIN_TOUCH_TARGET,

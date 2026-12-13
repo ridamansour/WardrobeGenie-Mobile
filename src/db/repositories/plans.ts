@@ -2,15 +2,15 @@
  * Reads over the `plans` and `style_twins` tables.
  *
  * Both are filled by the seed script rather than typed into the app, so the
- * only operations here are reads and the one write the Genie tab needs: fixing
- * a plan to a chosen look. Nobody outside this file writes SQL.
+ * only writes here are the ones the user makes: fixing a plan to a chosen look,
+ * and answering a style twin. Nobody outside this file writes SQL.
  */
 
 import { nowInstant, today } from '@/lib/dates';
 import { createId } from '@/lib/id';
 import { getDatabase } from '../client';
 import { rowToPlan, rowToStyleTwin } from '../mappers';
-import type { Plan, PlanRow, StyleTwin, StyleTwinRow } from '../types';
+import type { Plan, PlanRow, StyleTwin, StyleTwinRow, TwinRelation } from '../types';
 
 /**
  * Plans on or after today, soonest first.
@@ -83,14 +83,49 @@ export async function deletePlan(id: string): Promise<void> {
   await db.runAsync(`DELETE FROM plans WHERE id = ?;`, [id]);
 }
 
-/** Style twins, closest match first. */
+/**
+ * The user's style-twin friends, closest match first.
+ *
+ * Friends only: this backs the Genie card and the Profile tab, which show the
+ * people the user is connected to, never strangers the service suggests.
+ */
 export async function listStyleTwins(limit = 8): Promise<StyleTwin[]> {
   const db = await getDatabase();
   const rows = await db.getAllAsync<StyleTwinRow>(
-    `SELECT * FROM style_twins ORDER BY match_percent DESC LIMIT ?;`,
+    `SELECT * FROM style_twins WHERE relation = 'friend'
+     ORDER BY match_percent DESC LIMIT ?;`,
     [limit],
   );
   return rows.map(rowToStyleTwin);
+}
+
+/**
+ * Every twin the app knows about, closest match first, whatever the relation.
+ * The Style twins page groups them itself.
+ */
+export async function listAllStyleTwins(): Promise<StyleTwin[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<StyleTwinRow>(
+    `SELECT * FROM style_twins ORDER BY match_percent DESC;`,
+  );
+  return rows.map(rowToStyleTwin);
+}
+
+export async function getStyleTwin(id: string): Promise<StyleTwin | null> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<StyleTwinRow>(`SELECT * FROM style_twins WHERE id = ?;`, [
+    id,
+  ]);
+  return row ? rowToStyleTwin(row) : null;
+}
+
+/**
+ * Changes where the user stands with a twin: accepting a request, asking to
+ * connect, or saying "not now".
+ */
+export async function setTwinRelation(id: string, relation: TwinRelation): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync(`UPDATE style_twins SET relation = ? WHERE id = ?;`, [relation, id]);
 }
 
 /** How many plans exist. Used to decide whether seeding has already run. */
@@ -153,24 +188,102 @@ export async function createPlan(draft: PlanDraft): Promise<Plan> {
   return plan;
 }
 
-/** Inserts a style twin and returns it as stored. */
-export async function createStyleTwin(draft: {
+/** What the seed script supplies to create a style twin. */
+export type StyleTwinDraft = {
   name: string;
   matchPercent: number;
-}): Promise<StyleTwin> {
+  handle?: string | null;
+  relation?: TwinRelation;
+  stylePercent?: number | null;
+  colourPercent?: number | null;
+  fitPercent?: number | null;
+  traits?: string[];
+  difference?: string | null;
+  sharedOutfits?: number;
+};
+
+/** Clamped because the file is hand-edited and a match is a percentage. */
+function percent(value: number): number {
+  return Math.min(100, Math.max(0, Math.round(value)));
+}
+
+function optionalPercent(value: number | null | undefined): number | null {
+  return typeof value === 'number' && !Number.isNaN(value) ? percent(value) : null;
+}
+
+/** Inserts a style twin and returns it as stored. */
+export async function createStyleTwin(draft: StyleTwinDraft): Promise<StyleTwin> {
   const db = await getDatabase();
   const twin: StyleTwin = {
     id: createId('twn'),
     name: draft.name,
-    // Clamped because the file is hand-edited and a match is a percentage.
-    matchPercent: Math.min(100, Math.max(0, Math.round(draft.matchPercent))),
+    handle: draft.handle ?? null,
+    relation: draft.relation ?? 'friend',
+    matchPercent: percent(draft.matchPercent),
+    stylePercent: optionalPercent(draft.stylePercent),
+    colourPercent: optionalPercent(draft.colourPercent),
+    fitPercent: optionalPercent(draft.fitPercent),
+    traits: draft.traits ?? [],
+    difference: draft.difference ?? null,
+    sharedOutfits: Math.max(0, Math.round(draft.sharedOutfits ?? 0)),
     createdAt: nowInstant(),
   };
 
   await db.runAsync(
-    `INSERT INTO style_twins (id, name, match_percent, created_at) VALUES (?, ?, ?, ?);`,
-    [twin.id, twin.name, twin.matchPercent, twin.createdAt],
+    `INSERT INTO style_twins
+       (id, name, handle, relation, match_percent, style_percent, colour_percent,
+        fit_percent, traits, difference, shared_outfits, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+    [
+      twin.id,
+      twin.name,
+      twin.handle,
+      twin.relation,
+      twin.matchPercent,
+      twin.stylePercent,
+      twin.colourPercent,
+      twin.fitPercent,
+      JSON.stringify(twin.traits),
+      twin.difference,
+      twin.sharedOutfits,
+      twin.createdAt,
+    ],
   );
 
   return twin;
+}
+
+/**
+ * Fills in the profile of a twin seeded before twins had one.
+ *
+ * Only touches a row whose handle is still empty, so it runs once per twin and
+ * never overwrites a relation the user has since changed. Returns false when
+ * there is no such row.
+ */
+export async function fillStyleTwinProfile(draft: StyleTwinDraft): Promise<boolean> {
+  const db = await getDatabase();
+  const existing = await db.getFirstAsync<{ id: string; handle: string | null }>(
+    `SELECT id, handle FROM style_twins WHERE name = ? COLLATE NOCASE;`,
+    [draft.name],
+  );
+  if (!existing) return false;
+  if (existing.handle !== null) return true;
+
+  await db.runAsync(
+    `UPDATE style_twins
+        SET handle = ?, style_percent = ?, colour_percent = ?, fit_percent = ?,
+            traits = ?, difference = ?, shared_outfits = ?
+      WHERE id = ?;`,
+    [
+      draft.handle ?? null,
+      optionalPercent(draft.stylePercent),
+      optionalPercent(draft.colourPercent),
+      optionalPercent(draft.fitPercent),
+      JSON.stringify(draft.traits ?? []),
+      draft.difference ?? null,
+      Math.max(0, Math.round(draft.sharedOutfits ?? 0)),
+      existing.id,
+    ],
+  );
+  return true;
 }

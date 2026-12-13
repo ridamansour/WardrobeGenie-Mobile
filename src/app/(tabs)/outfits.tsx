@@ -31,6 +31,7 @@ import {
   TextField,
   type ThumbPiece,
 } from '@/components/ui';
+import { BoardMenuSheet } from '@/features/outfits/BoardMenuSheet';
 import { BoardTile } from '@/features/outfits/BoardTile';
 import { ComingUpEvents } from '@/features/outfits/ComingUpEvents';
 import { HistoryList } from '@/features/outfits/HistoryList';
@@ -38,7 +39,7 @@ import { NewBoardSheet } from '@/features/outfits/NewBoardSheet';
 import { OutfitCard } from '@/features/outfits/OutfitCard';
 import { OutfitMenuSheet } from '@/features/outfits/OutfitMenuSheet';
 import { PickOutfitSheet } from '@/features/outfits/PickOutfitSheet';
-import type { Outfit, OutfitSort, OutfitState, Plan } from '@/db/types';
+import type { Board, Outfit, OutfitSort, OutfitState, Plan } from '@/db/types';
 import { OUTFIT_SORTS, OUTFIT_STATES } from '@/db/types';
 import { today } from '@/lib/dates';
 import { useHomeStore, usePlans } from '@/store/home-store';
@@ -76,6 +77,9 @@ export default function OutfitsScreen() {
   const historyFilter = useOutfitsStore((state) => state.historyFilter);
   const setHistoryFilter = useOutfitsStore((state) => state.setHistoryFilter);
   const addBoard = useOutfitsStore((state) => state.addBoard);
+  const renameBoard = useOutfitsStore((state) => state.renameCurrentBoard);
+  const removeBoard = useOutfitsStore((state) => state.removeBoard);
+  const restoreBoard = useOutfitsStore((state) => state.restoreBoard);
   const wearOutfit = useOutfitsStore((state) => state.wearOutfit);
   const putOnBoard = useOutfitsStore((state) => state.putOnBoard);
   const unsaveOutfit = useOutfitsStore((state) => state.unsaveOutfit);
@@ -89,6 +93,8 @@ export default function OutfitsScreen() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchText, setSearchText] = useState('');
   const [boardSheetOpen, setBoardSheetOpen] = useState(false);
+  const [boardMenuOpen, setBoardMenuOpen] = useState(false);
+  const [renaming, setRenaming] = useState<Board | null>(null);
   const [menuOutfit, setMenuOutfit] = useState<Outfit | null>(null);
   const [moving, setMoving] = useState(false);
   const [pickFor, setPickFor] = useState<Plan | null>(null);
@@ -136,10 +142,7 @@ export default function OutfitsScreen() {
       : t('outfits.allSaved');
 
   const notConnected = () =>
-    showToast({
-      message: t('common.comingSoon'),
-      detail: 'This part of the service is not connected yet.',
-    });
+    showToast({ message: t('common.comingSoon'), detail: t('common.serviceNotConnected') });
 
   return (
     <Screen withTabBar scroll contentStyle={styles.content}>
@@ -252,6 +255,16 @@ export default function OutfitsScreen() {
               <Text variant="caption" tone="muted">
                 {t('outfits.outfitCount', { count: outfits.length })}
               </Text>
+              {openBoard && !searching ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('outfits.boardOptions', { name: openBoard.name })}
+                  onPress={() => setBoardMenuOpen(true)}
+                  style={styles.iconButton}
+                >
+                  <Icon name="more" size={22} color={colors.ink} />
+                </Pressable>
+              ) : null}
             </View>
 
             {!searching ? (
@@ -358,6 +371,46 @@ export default function OutfitsScreen() {
         }}
       />
 
+      <BoardMenuSheet
+        board={boardMenuOpen ? openBoard : null}
+        onClose={() => setBoardMenuOpen(false)}
+        onRename={() => {
+          setBoardMenuOpen(false);
+          setRenaming(openBoard);
+        }}
+        onDelete={() => {
+          if (!openBoard) return;
+          const name = openBoard.name;
+          setBoardMenuOpen(false);
+          void removeBoard(openBoard.id).then((snapshot) => {
+            if (!snapshot) return;
+            showToast({
+              message: t('outfits.boardDeleted', { name }),
+              detail:
+                snapshot.outfitIds.length > 0
+                  ? t('outfits.boardDeletedKept', { count: snapshot.outfitIds.length })
+                  : undefined,
+              actionLabel: t('common.undo'),
+              onAction: () => restoreBoard(snapshot),
+            });
+          });
+        }}
+      />
+
+      <NewBoardSheet
+        key={renaming ? `rename-${renaming.id}` : 'rename-closed'}
+        visible={renaming !== null}
+        board={renaming}
+        boards={boards}
+        onClose={() => setRenaming(null)}
+        onCreate={async (name) => {
+          if (!renaming) return false;
+          const ok = await renameBoard(renaming.id, name);
+          if (ok) showToast({ message: t('outfits.boardRenamed', { name: name.trim() }) });
+          return ok;
+        }}
+      />
+
       <OutfitMenuSheet
         outfit={menuOutfit}
         boards={boards}
@@ -446,7 +499,7 @@ const styles = StyleSheet.create({
   boardCell: { width: '48.5%' },
   newBoard: { minHeight: 64 },
 
-  listHead: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
+  listHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   sorts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs2 },
 
   empty: { gap: spacing.md, alignItems: 'center', paddingVertical: spacing.lg },

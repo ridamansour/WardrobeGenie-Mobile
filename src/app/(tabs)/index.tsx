@@ -32,10 +32,7 @@ import { useToastStore } from '@/store/toast-store';
 import { useGarments } from '@/store/wardrobe-store';
 import { useTheme } from '@/theme';
 import { MIN_TOUCH_TARGET, radius, spacing } from '@/theme/tokens';
-
-/** Searches a free account gets each day. Mirrors the prototype's meter. */
-const FREE_SEARCHES_PER_DAY = 3;
-const SEARCHES_USED_TODAY = 1;
+import { FREE_SEARCHES_PER_DAY, SEARCHES_USED_TODAY } from '@/features/plan/limits';
 
 /** Picks the greeting that matches the time of day. */
 function greetingKey(hour: number): 'greetingMorning' | 'greetingAfternoon' | 'greetingEvening' {
@@ -167,8 +164,8 @@ export default function GenieScreen() {
 
       <StyleTwinsCard
         twins={twins}
-        onOpenTwin={notConnected}
-        onSeeAll={notConnected}
+        onOpenTwin={(twin) => router.push(`/twins/${twin.id}`)}
+        onSeeAll={() => router.push('/twins')}
         onPlanTogether={notConnected}
       />
 

@@ -15,6 +15,21 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { DEFAULT_ACCENT, type AccentName } from '@/theme/palettes';
+import {
+  DEFAULT_ADS,
+  DEFAULT_DATA,
+  DEFAULT_NOTIFICATIONS,
+  DEFAULT_PRIVACY,
+  DEFAULT_PROFILE_DETAILS,
+  DEFAULT_TRY_ON,
+  type AdSettings,
+  type DataSettings,
+  type NotificationSettings,
+  type OutfitRules,
+  type PrivacySettings,
+  type ProfileDetails,
+  type TryOnSettings,
+} from './settings-types';
 import type { Density } from '@/theme/tokens';
 
 /** "System" follows the phone, matching the platform default (Nielsen 4). */
@@ -71,6 +86,14 @@ type PreferencesState = {
   homeSections: Record<HomeSection, boolean>;
   /** Who sees each part of the profile. */
   profileVisibility: Record<ProfileSection, Visibility>;
+  /** The groups behind the other Settings pages; see `settings-types`. */
+  profileDetails: ProfileDetails;
+  outfitRules: OutfitRules;
+  tryOn: TryOnSettings;
+  notifications: NotificationSettings;
+  privacy: PrivacySettings;
+  data: DataSettings;
+  ads: AdSettings;
   /** False until AsyncStorage has been read; hold the splash until true. */
   hasHydrated: boolean;
 
@@ -82,9 +105,22 @@ type PreferencesState = {
   setHomeSection: (section: HomeSection, enabled: boolean) => void;
   /** Moves one section to the next audience in {@link VISIBILITY_ORDER}. */
   cycleVisibility: (section: ProfileSection) => Visibility;
+  /** Merges a patch into one settings group. */
+  update: <K extends SettingsGroup>(group: K, patch: Partial<PreferencesState[K]>) => void;
+  /** Replaces the outfit rules whole, so a rule can be removed. */
+  setOutfitRules: (rules: OutfitRules) => void;
   /** Restores factory defaults. Used by Settings › History & data. */
   reset: () => void;
 };
+
+/** The settings groups that `update` patches. */
+export type SettingsGroup =
+  | 'profileDetails'
+  | 'tryOn'
+  | 'notifications'
+  | 'privacy'
+  | 'data'
+  | 'ads';
 
 const DEFAULTS = {
   theme: 'system',
@@ -94,6 +130,13 @@ const DEFAULTS = {
   haptics: true,
   homeSections: DEFAULT_HOME_SECTIONS,
   profileVisibility: DEFAULT_PROFILE_VISIBILITY,
+  profileDetails: DEFAULT_PROFILE_DETAILS,
+  outfitRules: {} as OutfitRules,
+  tryOn: DEFAULT_TRY_ON,
+  notifications: DEFAULT_NOTIFICATIONS,
+  privacy: DEFAULT_PRIVACY,
+  data: DEFAULT_DATA,
+  ads: DEFAULT_ADS,
 } satisfies Omit<
   PreferencesState,
   | 'hasHydrated'
@@ -104,8 +147,22 @@ const DEFAULTS = {
   | 'setHaptics'
   | 'setHomeSection'
   | 'cycleVisibility'
+  | 'update'
+  | 'setOutfitRules'
   | 'reset'
 >;
+
+/** Groups stored as objects, which a newer version may have added keys to. */
+const NESTED_GROUPS = [
+  'homeSections',
+  'profileVisibility',
+  'profileDetails',
+  'tryOn',
+  'notifications',
+  'privacy',
+  'data',
+  'ads',
+] as const;
 
 export const usePreferencesStore = create<PreferencesState>()(
   persist(
@@ -134,6 +191,10 @@ export const usePreferencesStore = create<PreferencesState>()(
         return next;
       },
 
+      update: (group, patch) =>
+        set((state) => ({ [group]: { ...state[group], ...patch } }) as Partial<PreferencesState>),
+      setOutfitRules: (outfitRules) => set({ outfitRules }),
+
       reset: () => set({ ...DEFAULTS }),
     }),
     {
@@ -141,6 +202,19 @@ export const usePreferencesStore = create<PreferencesState>()(
       storage: createJSONStorage(() => AsyncStorage),
       /** `hasHydrated` is runtime-only and must never be written to storage. */
       partialize: ({ hasHydrated: _hasHydrated, ...rest }) => rest,
+      /**
+       * One level deeper than the default shallow merge: preferences saved by
+       * an older version lack keys added since, and those must come from the
+       * defaults rather than read as undefined.
+       */
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<PreferencesState>;
+        const merged = { ...current, ...saved } as PreferencesState;
+        for (const group of NESTED_GROUPS) {
+          merged[group] = { ...current[group], ...(saved[group] ?? {}) } as never;
+        }
+        return merged;
+      },
       /**
        * Runs after storage is read (and also on read failure, with an error).
        * Either way the app must proceed, so `hasHydrated` is set regardless —

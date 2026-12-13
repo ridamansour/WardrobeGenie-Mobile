@@ -20,6 +20,7 @@ import {
   deleteBoard,
   listBoards,
   listOutfitHistory,
+  listOutfitIdsOnBoard,
   listOutfits,
   markOutfitWorn,
   moveOutfit,
@@ -45,6 +46,9 @@ export type OutfitsSegment = 'saved' | 'history';
 
 /** The History tab's filter. null means every outcome. */
 export type HistoryFilter = OutfitState | null;
+
+/** What deleting a board removed, so undo can put it back. */
+export type BoardSnapshot = { name: string; outfitIds: string[] };
 
 const DEFAULT_QUERY: OutfitQuery = { sort: 'recent' };
 
@@ -72,7 +76,10 @@ type OutfitsState = {
 
   addBoard: (name: string) => Promise<Board | null>;
   renameCurrentBoard: (id: string, name: string) => Promise<boolean>;
-  removeBoard: (id: string) => Promise<void>;
+  /** Deletes a board, keeping its outfits, and returns what undo needs. */
+  removeBoard: (id: string) => Promise<BoardSnapshot | null>;
+  /** Recreates a deleted board and puts its outfits back on it. */
+  restoreBoard: (snapshot: BoardSnapshot) => Promise<void>;
 
   wearOutfit: (id: string) => Promise<void>;
   putOnBoard: (id: string, boardId: string | null) => Promise<void>;
@@ -81,6 +88,9 @@ type OutfitsState = {
   planOutfit: (planId: string, outfitId: string | null) => Promise<void>;
   setHistoryState: (id: string, state: OutfitState) => Promise<void>;
 };
+
+/** Which search is the newest; see `setSearch`. Kept outside React. */
+let searchTicket = 0;
 
 export const useOutfitsStore = create<OutfitsState>()((set, get) => ({
   outfits: [],
@@ -155,7 +165,14 @@ export const useOutfitsStore = create<OutfitsState>()((set, get) => ({
       ? { search: trimmed, sort: get().query.sort }
       : { ...get().query, search: undefined };
 
-    set({ query, outfits: await listOutfits(query) });
+    // One query per keystroke, and they do not finish in order: a one-letter
+    // search matches more and can land after the full word. Only the newest
+    // may write, or the list shows results for "C" under a field reading
+    // "Coat".
+    const ticket = ++searchTicket;
+    const outfits = await listOutfits(query);
+    if (ticket !== searchTicket) return;
+    set({ query, outfits });
   },
 
   setHistoryFilter: async (historyFilter) => {
@@ -182,6 +199,10 @@ export const useOutfitsStore = create<OutfitsState>()((set, get) => ({
   },
 
   removeBoard: async (id) => {
+    const board = get().boards.find((candidate) => candidate.id === id);
+    if (!board) return null;
+    const snapshot: BoardSnapshot = { name: board.name, outfitIds: await listOutfitIdsOnBoard(id) };
+
     await deleteBoard(id);
 
     // The open board has just ceased to exist, so the list falls back to all
@@ -190,6 +211,17 @@ export const useOutfitsStore = create<OutfitsState>()((set, get) => ({
       get().query.boardId === id ? { ...get().query, boardId: undefined } : get().query;
 
     set({ query, boards: await listBoards(), outfits: await listOutfits(query) });
+    return snapshot;
+  },
+
+  restoreBoard: async (snapshot) => {
+    // A new id, since the old row is gone; the name is what the user knew it
+    // by. Should the name have been taken in the meantime, the outfits stay
+    // where they are rather than landing on someone else's board.
+    const board = await createBoard(snapshot.name);
+    if (!board) return;
+    for (const outfitId of snapshot.outfitIds) await moveOutfit(outfitId, board.id);
+    set({ boards: await listBoards(), outfits: await listOutfits(get().query) });
   },
 
   wearOutfit: async (id) => {

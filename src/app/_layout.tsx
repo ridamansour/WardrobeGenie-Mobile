@@ -21,6 +21,7 @@ import { useAuthSync } from '@/features/auth/useAuthSync';
 import '@/i18n';
 import { useLanguageSync } from '@/i18n/useLanguageSync';
 import { seedIfEmpty } from '@/db/seed';
+import { applyRetention } from '@/features/settings/data-actions';
 import { useHomeStore } from '@/store/home-store';
 import { usePreferencesStore } from '@/store/preferences-store';
 import { useWardrobeStore } from '@/store/wardrobe-store';
@@ -75,6 +76,11 @@ function AppShell() {
       .catch((error: unknown) => {
         console.warn('Seeding failed; starting with an empty wardrobe.', error);
       })
+      .then(() =>
+        // Old history goes before anything reads it, so the History list never
+        // flashes rows the user asked not to keep.
+        applyRetention(usePreferencesStore.getState().data.historyRetention).catch(() => 0),
+      )
       .then(() => Promise.all([loadWardrobe(), loadHome()]));
   }, [loadWardrobe, loadHome]);
 
@@ -90,6 +96,8 @@ function AppShell() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="garment" />
         <Stack.Screen name="settings" options={{ presentation: 'card' }} />
+        <Stack.Screen name="shop" options={{ presentation: 'card' }} />
+        <Stack.Screen name="twins" options={{ presentation: 'card' }} />
       </Stack>
       {/* Outside the Stack, so a toast survives navigating away. */}
       <ToastHost />

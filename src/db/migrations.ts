@@ -207,6 +207,31 @@ export const MIGRATIONS: Migration[] = [
       `ALTER TABLE plans ADD COLUMN outfit_id TEXT REFERENCES outfits (id) ON DELETE SET NULL;`,
     ],
   },
+  {
+    version: 5,
+    name: 'give style twins a profile and a relationship',
+    statements: [
+      // The twin list used to be friends only. It now also holds people who
+      // asked to connect and people the service suggests, so the one table
+      // can back both the Genie card and the Style twins page. Existing rows
+      // were all friends, which is what the default says.
+      `ALTER TABLE style_twins ADD COLUMN relation TEXT NOT NULL DEFAULT 'friend';`,
+      `ALTER TABLE style_twins ADD COLUMN handle TEXT;`,
+      // The three parts of the match score, each 0–100. Null when the service
+      // only sent the overall figure — the profile then hides the bars rather
+      // than drawing zeros nobody computed.
+      `ALTER TABLE style_twins ADD COLUMN style_percent INTEGER;`,
+      `ALTER TABLE style_twins ADD COLUMN colour_percent INTEGER;`,
+      `ALTER TABLE style_twins ADD COLUMN fit_percent INTEGER;`,
+      // What the two wardrobes share, as short phrases: "Minimal", "Olive and
+      // beige". JSON, like the other list columns.
+      `ALTER TABLE style_twins ADD COLUMN traits TEXT NOT NULL DEFAULT '[]';`,
+      // The one way they differ, said plainly: "She wears more prints".
+      `ALTER TABLE style_twins ADD COLUMN difference TEXT;`,
+      `ALTER TABLE style_twins ADD COLUMN shared_outfits INTEGER NOT NULL DEFAULT 0;`,
+      `CREATE INDEX IF NOT EXISTS idx_style_twins_relation ON style_twins (relation);`,
+    ],
+  },
 ];
 
 /** The version the code expects. Derived, so it can never drift. */

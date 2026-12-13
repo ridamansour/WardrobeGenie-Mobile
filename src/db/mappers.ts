@@ -30,9 +30,11 @@ import type {
   StoreKind,
   StyleTwin,
   StyleTwinRow,
+  TwinRelation,
   WearEntry,
   WearEntryRow,
 } from './types';
+import { TWIN_RELATIONS } from './types';
 
 /**
  * Reads a JSON array column.
@@ -149,7 +151,19 @@ export function rowToStyleTwin(row: StyleTwinRow): StyleTwin {
   return {
     id: row.id,
     name: row.name,
+    handle: row.handle,
+    // An unknown relation is read as a suggestion: the least that can be
+    // assumed about someone is that they were offered, not that they agreed.
+    relation: TWIN_RELATIONS.includes(row.relation as TwinRelation)
+      ? (row.relation as TwinRelation)
+      : 'suggested',
     matchPercent: row.match_percent,
+    stylePercent: row.style_percent,
+    colourPercent: row.colour_percent,
+    fitPercent: row.fit_percent,
+    traits: parseList<string>(row.traits),
+    difference: row.difference,
+    sharedOutfits: row.shared_outfits ?? 0,
     createdAt: row.created_at,
   };
 }

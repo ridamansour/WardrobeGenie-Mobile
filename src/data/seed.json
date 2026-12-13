@@ -244,11 +244,77 @@
   "styleTwins": [
     {
       "name": "Lina Haddad",
-      "matchPercent": 87
+      "handle": "@lina.h",
+      "relation": "friend",
+      "matchPercent": 87,
+      "stylePercent": 92,
+      "colourPercent": 88,
+      "fitPercent": 74,
+      "traits": [
+        "Minimal",
+        "Olive and beige",
+        "Oversized fit"
+      ],
+      "difference": "She wears more prints",
+      "sharedOutfits": 12
     },
     {
       "name": "Omar Saleh",
-      "matchPercent": 64
+      "handle": "@omar.s",
+      "relation": "friend",
+      "matchPercent": 64,
+      "stylePercent": 70,
+      "colourPercent": 66,
+      "fitPercent": 52,
+      "traits": [
+        "Classic",
+        "Navy and white"
+      ],
+      "difference": "He dresses up more often",
+      "sharedOutfits": 5
+    },
+    {
+      "name": "Hadeel Nasser",
+      "handle": "@hadeel.n",
+      "relation": "request",
+      "matchPercent": 71,
+      "stylePercent": 76,
+      "colourPercent": 70,
+      "fitPercent": 63,
+      "traits": [
+        "Smart casual",
+        "Soft neutrals"
+      ],
+      "difference": "She wears more skirts",
+      "sharedOutfits": 0
+    },
+    {
+      "name": "Nour",
+      "handle": "@nour.wears",
+      "relation": "suggested",
+      "matchPercent": 92,
+      "stylePercent": 90,
+      "colourPercent": 96,
+      "fitPercent": 86,
+      "traits": [
+        "Shares 8 of your 10 top colours"
+      ],
+      "difference": null,
+      "sharedOutfits": 0
+    },
+    {
+      "name": "Karam",
+      "handle": "@karam.fits",
+      "relation": "suggested",
+      "matchPercent": 85,
+      "stylePercent": 88,
+      "colourPercent": 80,
+      "fitPercent": 84,
+      "traits": [
+        "Wears pieces like your olive jacket"
+      ],
+      "difference": null,
+      "sharedOutfits": 0
     }
   ],
   "shopItems": [

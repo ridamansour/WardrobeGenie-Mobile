@@ -50,6 +50,8 @@ type HomeState = {
   load: () => Promise<void>;
   /** Fixes a plan to a chosen look, or clears it with null. */
   planOutfit: (id: string, outfitName: string | null) => Promise<void>;
+  /** Re-reads the friends list, after the user answers a twin elsewhere. */
+  reloadTwins: () => Promise<void>;
 };
 
 export const useHomeStore = create<HomeState>()((set, get) => ({
@@ -82,6 +84,10 @@ export const useHomeStore = create<HomeState>()((set, get) => ({
     // even if the write changed more than this one column.
     const plans = await listUpcomingPlans();
     set({ plans, plannedPieces: await piecesByPlan(plans) });
+  },
+
+  reloadTwins: async () => {
+    set({ twins: await listStyleTwins() });
   },
 }));
 

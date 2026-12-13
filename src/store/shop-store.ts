@@ -18,6 +18,20 @@ import { create } from 'zustand';
 import type { OccasionId } from '@/constants/taxonomy';
 import { listShopItems } from '@/db/repositories/shop';
 import type { ShopItem, ShopQuery, StoreKind } from '@/db/types';
+import { usePreferencesStore } from './preferences-store';
+
+/**
+ * The catalogue for a filter, less the sponsored pieces of any store the user
+ * hid in Settings › Ad controls. A hidden store's ordinary listings stay: the
+ * user turned off its paid placements, not the shop.
+ */
+async function listVisible(query: ShopQuery): Promise<ShopItem[]> {
+  const hidden = usePreferencesStore.getState().ads.hiddenSponsorStores;
+  const items = await listShopItems(query);
+  return hidden.length === 0
+    ? items
+    : items.filter((item) => !(item.isSponsored && hidden.includes(item.store)));
+}
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -115,7 +129,7 @@ export const useShopStore = create<ShopState>()((set, get) => ({
     set({ status: 'loading', error: null });
 
     try {
-      set({ items: await listShopItems(toQuery(get().filters)), status: 'ready' });
+      set({ items: await listVisible(toQuery(get().filters)), status: 'ready' });
     } catch (error) {
       set({
         status: 'error',
@@ -128,7 +142,7 @@ export const useShopStore = create<ShopState>()((set, get) => ({
     const filters = { ...get().filters, ...patch };
     // The list is replaced in the same tick as the filters so the count and
     // the rows can never disagree, even for one frame.
-    set({ filters, items: await listShopItems(toQuery(filters)), status: 'ready' });
+    set({ filters, items: await listVisible(toQuery(filters)), status: 'ready' });
   },
 
   resetFilters: async () => {
