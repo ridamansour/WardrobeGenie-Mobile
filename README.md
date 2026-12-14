@@ -2,6 +2,9 @@
 
 **A wardrobe app that sees your clothes and suggests outfits, with every model running on the phone.**
 
+> Built with Claude Code as an AI-assisted experiment; the models come from my
+> [WardrobeGenie-API](https://github.com/ridamansour/WardrobeGenie-API).
+
 Take a photo, and WardrobeGenie finds each garment in it, names its type, parts
 and colours, and files it in your wardrobe. Ask for "something for work", and it
 builds outfits from what you own, scored by a stylist model that learns your
