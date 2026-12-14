@@ -2,7 +2,10 @@
 
 **A wardrobe app that sees your clothes and suggests outfits, with every model running on the phone.**
 
-> Built with Claude Code as an AI-assisted experiment; the models come from my
+> **Who did what.** For my HCI and Mobile Computing coursework I did the UX
+> research and design: personas, task paths, a Nielsen heuristic review,
+> think-aloud usability tests and the prototype. Claude Code wrote the app from
+> that prototype. The models come from my
 > [WardrobeGenie-API](https://github.com/ridamansour/WardrobeGenie-API).
 
 Take a photo, and WardrobeGenie finds each garment in it, names its type, parts
